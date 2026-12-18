@@ -31,7 +31,7 @@ namespace Tempo
 
         protected override string LoadingMessage => "Loading ...";
 
-        public override string Name => "Custom";
+        public override string Name => CustomTypeSet.StaticName;
 
         public bool HasFile
         {

@@ -113,16 +113,13 @@ namespace Tempo
                     versionRange: null,
                     out dependencyFilenames);
             }
-            catch (NuGetAccessException)
-            {
-                throw;
-            }
             catch(Exception ex)
             {
                 DebugLog.Append($"Couldn't download {_packageName}");
                 DebugLog.Append(ex);
 
-                // bugbug: show an error UI somehow
+                throw;
+
             }
 
             if (packageLocationAndVersion != null)

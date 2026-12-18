@@ -8,7 +8,7 @@
         {
         }
 
-        public override string Name => "Win32";
+        public override string Name => Win32TypeSet.StaticName;
 
         protected override string LoadingMessage => "Checking nuget.org for latest Win32 Metadata package ...";
 

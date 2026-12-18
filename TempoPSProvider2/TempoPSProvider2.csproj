@@ -24,7 +24,6 @@
   <ItemGroup>
     <PackageReference Include="PowerShellStandard.Library" />
     <PackageReference Include="System.Formats.Asn1" />
-    <PackageReference Include="System.Runtime.CompilerServices.Unsafe" />
   </ItemGroup>
   <ItemGroup>
     <None Update="MapTempoDrive.ps1">

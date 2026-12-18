@@ -8,7 +8,7 @@ namespace Tempo
         {
         }
 
-        public override string Name => "DotNetWindows";
+        public override string Name => DotNetWindowsTypeSet.StaticName;
         public override string MenuName => ".Net Windows";
 
         protected override string LoadingMessage => "Loading DotNet Windows types ...";

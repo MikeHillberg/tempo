@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,13 +14,14 @@ namespace Tempo
     /// Methods to load an API Scope (Windows, WinAppSDK, Custom)
     /// Most of the work is done here, a few customizations in the per-scope derived classes
     /// </summary>
-    abstract internal class ApiScopeLoader
+    abstract public class ApiScopeLoader : INotifyPropertyChanged
     {
         bool _isCanceled = false;
 
         ManualResetEvent _loadCompletedEvent = null;
         ManualResetEvent _loadingThreadEvent = null;
-        static bool _isPreloaded = false;
+
+        static bool _ensurePreloadAllScopes = false;
 
         internal ApiScopeLoader()
         {
@@ -58,15 +60,116 @@ namespace Tempo
         /// </summary>
         void OnTypeSetLoaded()
         {
-            if (_isPreloaded)
+            StartEnsurePreloadAllScopes();
+        }
+
+        static CancellationTokenSource _preloadCts = null;
+        static Task _preloadTask = null;
+
+        static object _lockable = new();
+        static int _preloadCounter = 0;
+
+        public static async void StartEnsurePreloadAllScopes(bool force = false)
+        {
+            lock (_lockable)
             {
-                return;
+                if (_ensurePreloadAllScopes && !force)
+                {
+                    // Caller will respond to updates that the preload makes
+                    return;
+                }
+                _ensurePreloadAllScopes = true;
             }
-            _isPreloaded = true;
+
+            Task preloadTask = null;
+            int counter = 0;
+            lock (_lockable)
+            {
+                CancellationTokenSource cts = null;
+                cts = _preloadCts;
+                preloadTask = _preloadTask;
+
+                if(preloadTask != null)
+                {
+                    cts?.Cancel();
+                    cts?.Dispose();
+                    _preloadCts = null;
+                }
+
+                counter = ++_preloadCounter;
+            }
+
+            if (preloadTask != null)
+            {
+                DebugLog.Append("Canceling existing Preload thread");
+
+                try
+                {
+                    await preloadTask;
+                    DebugLog.Append("Existing Preload thread completed");
+                }
+                catch (Exception ex)
+                {
+                    DebugLog.Append($"Failed wait for previous Preload task: {ex}");
+                }
+            }
+
+            lock (_lockable)
+            {
+                if (_preloadCounter > counter)
+                {
+                    // We waited for a task to complete, but another thread was waiting too and 
+                    // got another thread started already
+                    return;
+                }
+
+                Manager.PostToUIThread(() =>
+                {
+                    AreApiScopesPreloading.Value = true;
+                });
+
+                _preloadCts = new CancellationTokenSource();
+                var tokenCopy = _preloadCts.Token;
+                preloadTask
+                    = _preloadTask
+                    = Task.Run(() => PreloadThread(tokenCopy));
+            }
+
 
             // Fork a thread to do the preloading in the background
-            var thread = new Thread(PreloadThread);
-            thread.Start();
+            //var thread = new Thread(() => PreloadThread(PreloadThreadIndex++, false));
+            //thread.Start();
+
+            try
+            {
+                await preloadTask;
+            }
+            catch (Exception ex)
+            {
+                DebugLog.Append($"Failed wait for Preload task: {ex}");
+            }
+
+            DebugLog.Append("Back from PreloadThread");
+
+            lock (_lockable)
+            {
+                if (_preloadCounter == counter)
+                {
+                    _preloadTask = null;
+                    _preloadCts?.Dispose();
+                    _preloadCts = null;
+
+                    Manager.PostToUIThread(() =>
+                    {
+                        AreApiScopesPreloading.Value = false;
+                    });
+
+                }
+                else
+                {
+                    DebugLog.Append("Preload task was canceled");
+                }
+            }
         }
 
 
@@ -81,7 +184,7 @@ namespace Tempo
         /// <summary>
         /// Thread that runs preload on all the Api Scope Loaders
         /// </summary>
-        static void PreloadThread()
+        static void PreloadThread(CancellationToken cancellationToken)
         {
             // Make this a fully background thread
             Thread.CurrentThread.Priority = ThreadPriority.BelowNormal;
@@ -91,108 +194,99 @@ namespace Tempo
             }
 
             // Make a copy to avoid any risk of modifying while enumerating
+            // (Don't think that can happen? No harm leaving it though)
             var scopeLoaders = ScopeLoaders.ToArray();
+
+            // Clear any existing load errors before trying again
+            foreach (var loader in scopeLoaders)
+            {
+                loader.HadLoadError = false;
+            }
 
             // Pass 1 of preload on all the scope loaders
             foreach (var loader in scopeLoaders)
             {
-                loader.CachedAllNames = loader.Preload1();
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    DebugLog.Append("PreloadThread(1) canceled");
+                    return;
+                }
+
+                loader.Preload1();
             }
 
             // Pass 2 of preload on all the scope loaders
-            bool nugetAccessErrorReported = false;
             foreach (var loader in scopeLoaders)
             {
                 try
                 {
-                    loader.CachedAllNames = loader.Preload2();
+                    if (cancellationToken.IsCancellationRequested)
+                    {
+                        DebugLog.Append("PreloadThread(2) canceled");
+                        return;
+                    }
+
+                    loader.Preload2();
                 }
-                catch (NuGetAccessException ex)
+                catch (Exception ex)
                 {
                     DebugLog.Append(ex, $"Unable to access the NuGet feed while preloading {loader.Name}");
-                    if (!nugetAccessErrorReported)
+
+                    Manager.PostToUIThread(() => loader.HadLoadError = true);
+
+                    if (ex is NuGetAccessException)
                     {
-                        nugetAccessErrorReported = true;
-                        Manager.PostToUIThread(() => _ = ShowNuGetAccessErrorAsync(isPreload: true));
+
+                        App.ReportNuGetAccessErrorAsync(loader);
                     }
+
                 }
             }
 
             DebugLog.Append("ApiScopeLoader Preload complete");
-            Manager.PostToUIThread(() =>
-            {
-                AreApiScopesPreloading.Value = false;
-            });
         }
 
         static Task _nugetAccessDialogTask;
 
-        static async Task ShowNuGetAccessErrorAsync(bool isPreload = false)
-        {
-            if (isPreload)
-            {
-                if ((App.Window?.Content as RootFrame)?.Content is not HomePage)
-                {
-                    return;
-                }
 
-                foreach (var loader in ScopeLoaders.ToArray())
-                {
-                    if (loader._contentDialogTask != null)
-                    {
-                        await loader._contentDialogTask;
-                    }
-                }
 
-                if ((App.Window?.Content as RootFrame)?.Content is not HomePage)
-                {
-                    return;
-                }
-            }
 
-            if (_nugetAccessDialogTask != null && !_nugetAccessDialogTask.IsCompleted)
-            {
-                return;
-            }
 
-            var message = "Tempo couldn't access the NuGet feed to download API packages.\n\n"
-                + "Access may be blocked by your network or firewall, or your internet connection may be unavailable. "
-                + "Check your connection and feed access, then try again. "
-                + "If nuget.org is blocked, configure an alternate NuGet package source under Settings on the home page.";
-            if (!isPreload)
-            {
-                message += "\n\nSwitching to Windows Platform APIs.";
-            }
 
-            _nugetAccessDialogTask = MyMessageBox.Show(message, "Unable to access NuGet feed");
-            await _nugetAccessDialogTask;
-        }
 
-        protected KeyValuePair<string, string>[] Preload1()
+        protected void Preload1()
         {
             Debug.Assert(Thread.CurrentThread != Manager.MainThread);
 
             var typeSetLoader = this.GetTypeSetLoader();
             if (typeSetLoader != null)
             {
-                return typeSetLoader.Preload1();
+                var allNames = typeSetLoader.Preload1();
+                if (allNames != null)
+                {
+                    CachedAllNames = allNames;
+                }
             }
-            return null;
+            return;
         }
 
-        protected KeyValuePair<string, string>[] Preload2()
+        protected void Preload2()
         {
             Debug.Assert(Thread.CurrentThread != Manager.MainThread);
 
             var typeSetLoader = this.GetTypeSetLoader();
             if (typeSetLoader != null)
             {
-                return typeSetLoader.Preload2();
+                var allNames = typeSetLoader.Preload2();
+                if (allNames != null)
+                {
+                    CachedAllNames = allNames;
+                }
             }
-            return null;
+            return;
         }
 
-        public static ReifiedProperty<bool> AreApiScopesPreloading = new(true, oneChangeNotification:true);
+        public static ReifiedProperty<bool> AreApiScopesPreloading = new(true, oneChangeNotification: true);
 
 
         //// Implement Preload pass 1
@@ -306,7 +400,7 @@ namespace Tempo
             {
                 // If we have a TypeSet, and it's loaded its names, use that
                 var typeSet = GetTypeSet();
-                if (typeSet != null )
+                if (typeSet != null)
                 {
                     if (typeSet.AllNames != null)
                     {
@@ -315,7 +409,7 @@ namespace Tempo
                     else
                     {
                         typeSet.RegisterAllNamesChanged(RaiseAllNamesChanged);
-                    }    
+                    }
                 }
 
                 // Otherwise return the cached value (which too could be null)
@@ -344,6 +438,7 @@ namespace Tempo
         internal async void StartMakeCurrent()
         {
             DebugLog.Append($"StartMakeCurrent: {Name}");
+
             // If there's already in a load in progress, don't start another
             if (_loadCompletedEvent != null)
             {
@@ -380,7 +475,7 @@ namespace Tempo
 
             // This will be set true if the user cancels the Loading dialog
             _isCanceled = false;
-            NuGetAccessException nugetAccessError = null;
+            Exception loadException = null;
 
             // Fork the load action
             _ = Task.Run(() =>
@@ -396,15 +491,12 @@ namespace Tempo
                     // Process the new type set in the base class
                     OnTypeSetLoaded();
                 }
-                catch (NuGetAccessException ex)
+                catch (Exception ex)
                 {
-                    DebugLog.Append(ex, $"Unable to access the NuGet feed while loading {Name}");
-                    nugetAccessError = ex;
+                    DebugLog.Append(ex, $"Unable to load {Name}");
+                    loadException = ex;
                     _isCanceled = true;
-                }
-                catch (Exception)
-                {
-                    _isCanceled = true;
+                    HadLoadError = true;
                 }
 
                 // Run a completion on the UI thread
@@ -417,6 +509,7 @@ namespace Tempo
             await Task.Run(() => loadingThreadEvent.WaitOne());
 
             // We're on the UI thread after the load thread has completed, or we're canceling
+            Debug.Assert(Manager.IsMainThread == true);
 
             if (loadCompletedEvent != _loadCompletedEvent)
             {
@@ -430,17 +523,17 @@ namespace Tempo
                 DebugLog.Append($"Load was canceled ({Name})");
 
                 // The "loading ..." dialog was canceled by the user
-                if (nugetAccessError == null)
+                if (loadException == null)
                 {
                     OnCanceled();
                 }
                 else
                 {
                     // Finish the loading dialog before opening another ContentDialog.
-                    _contentDialog?.Hide();
-                    if (_contentDialogTask != null)
+                    _loadingDialog?.Hide();
+                    if (_loadingDialogTask != null)
                     {
-                        await _contentDialogTask;
+                        await _loadingDialogTask;
                     }
 
                     if (loadCompletedEvent != _loadCompletedEvent)
@@ -448,7 +541,7 @@ namespace Tempo
                         return;
                     }
 
-                    _ = ShowNuGetAccessErrorAsync();
+                    App.ReportNuGetAccessErrorAsync(this);
 
                     App.Instance.IsWinPlatformScope = true;
                     App.GoHome();
@@ -495,10 +588,34 @@ namespace Tempo
             return;
         }
 
+        private bool _hadLoadError = false;
+        public bool HadLoadError
+        {
+            get { return _hadLoadError; }
+            set
+            {
+                if (_hadLoadError != value)
+                {
+                    _hadLoadError = value;
+                    RaisePropertyChanged();
+                }
+            }
+        }
+
         /// <summary>
         /// Info about the API Scope changed (such as WASDK channel)
         /// </summary>
         static public event EventHandler ApiScopeInfoChanged;
+
+        // INPC
+        public event PropertyChangedEventHandler PropertyChanged;
+        protected void RaisePropertyChanged([CallerMemberName] string propertyName = null)
+        {
+            Manager.PostToUIThread(() =>
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+            });
+        }
 
         static public void RaiseApiScopeInfoChanged()
         {
@@ -516,8 +633,8 @@ namespace Tempo
             return EnsureLoadedAsync(LoadingMessage);
         }
 
-        Task _contentDialogTask = null;
-        LoadingDialog _contentDialog = null;
+        Task _loadingDialogTask = null;
+        LoadingDialog _loadingDialog = null;
 
 
         private async Task<bool> EnsureLoadedAsync(string loadingMessage)
@@ -551,20 +668,22 @@ namespace Tempo
             try
             {
                 // Show a "Loading" message while we're downloading from nuget.org
-                _contentDialog = new LoadingDialog();
-                _contentDialog.Message = loadingMessage;
-                _contentDialog.XamlRoot = App.HomePage.XamlRoot;
+                _loadingDialog = new LoadingDialog
+                {
+                    Message = loadingMessage,
+                    XamlRoot = App.HomePage.XamlRoot
+                };
 
                 DebugLog.Append($"Showing loading dialog: {loadingMessage}");
-                _contentDialogTask = _contentDialog.ShowAsync().AsTask();
-                _contentDialog.CloseButtonText = "Cancel";
+                _loadingDialogTask = _loadingDialog.ShowAsync().AsTask();
+                _loadingDialog.CloseButtonText = "Cancel";
 
                 // Convert the load-completed event to a task (must be a better way to do this?)
                 var loadCompletedEventTask = Task.Run(() => loadCompletedEvent.WaitOne());
 
                 // Wait for either the load to complete, or the dialog to be canceled by the user
-                await Task.WhenAny(new Task[] { loadCompletedEventTask, _contentDialogTask });
-                _contentDialog.Hide();
+                await Task.WhenAny(new Task[] { loadCompletedEventTask, _loadingDialogTask });
+                _loadingDialog.Hide();
 
                 DebugLog.Append($"Done with loading dialog {loadingMessage}");
 
@@ -572,7 +691,7 @@ namespace Tempo
                 {
                     DebugLog.Append($"EnsureLoaded canceled ({Name})");
 
-                    // _contentDialogTask signaled, meaning that the dialog was canceled
+                    // _loadingDialogTask signaled, meaning that the dialog was canceled
                     _isCanceled = true;
 
                     return false;
@@ -582,10 +701,10 @@ namespace Tempo
             }
             catch (Exception ex)
             {
-                if (_contentDialog != null)
+                if (_loadingDialog != null)
                 {
-                    _contentDialog.Hide();
-                    _contentDialog = null;
+                    _loadingDialog.Hide();
+                    _loadingDialog = null;
                 }
 
                 DebugLog.Append(ex, $"Exception in EnsureLoadedAsync");

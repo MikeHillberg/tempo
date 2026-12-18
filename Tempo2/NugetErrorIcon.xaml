@@ -1,0 +1,24 @@
+<UserControl
+    x:Class="Tempo.NugetErrorIcon"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Tempo">
+
+    <Canvas Margin="10,-2,0,0" >
+
+            <HyperlinkButton Padding="4" 
+                             Background="{ThemeResource InfoBarErrorSeverityBackgroundBrush}"
+                             Click="HyperlinkButton_Click">
+                <Grid>
+                    <TextBlock Text="{StaticResource InfoBarIconBackgroundGlyph}" 
+                               FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                               Foreground="{ThemeResource InfoBarErrorSeverityIconBackground}"  />
+
+                    <TextBlock Text="{StaticResource InfoBarErrorIconGlyph}" 
+                               FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                               Foreground="{ThemeResource InfoBarErrorSeverityIconForeground}"  />
+                </Grid>
+            </HyperlinkButton>
+
+    </Canvas>
+</UserControl>
