@@ -120,7 +120,7 @@ namespace Tempo.Tests
         public void EmptyProxyUsesNuGetOrg(string? proxyUri)
         {
             Assert.IsTrue(DesktopManager2.TryGetNuGetFeedUri(proxyUri, out var feedUri));
-            Assert.AreEqual(DesktopManager2.DefaultNuGetFeedUrl, feedUri.AbsoluteUri);
+            Assert.AreEqual(DesktopManager2.DefaultNuGetFeedUri.AbsoluteUri, feedUri.AbsoluteUri);
         }
 
         [DataTestMethod]

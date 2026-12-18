@@ -3,513 +3,500 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Tempo"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     NavigationCacheMode="Required"
-    mc:Ignorable="d">
+    >
+    <Control.Resources>
+        <x:Double x:Key="ContentMaxWidth">1200</x:Double>
+    </Control.Resources>
 
-    <ScrollViewer>
-        <ScrollViewer.Resources>
-            <!-- Hack to do a theme lookup since there's no API for it -->
-            <Rectangle x:Name="SystemAccentColorShape" x:FieldModifier="public"
+    <!-- Two rows: top row is settings and help buttons, second row is everything else -->
+    <Grid RowDefinitions="Auto,*">
+
+        <!-- Start in markup with Row 1 so that Row 0 doesn't get initial keyboard focus -->
+        <ScrollViewer Grid.Row="1">
+            <ScrollViewer.Resources>
+                <!-- Hack to do a theme lookup since there's no API for it -->
+                <Rectangle x:Name="SystemAccentColorShape" x:FieldModifier="public"
                        Fill="{ThemeResource SystemAccentColor}"/>
-            <Rectangle x:Name="ApplicationPageBackgroundThemeBrushShape" x:FieldModifier="public"
+                <Rectangle x:Name="ApplicationPageBackgroundThemeBrushShape" x:FieldModifier="public"
                        Fill="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
-            <Rectangle x:Name="SystemControlBackgroundAltHighShape" x:FieldModifier="Public"
+                <Rectangle x:Name="SystemControlBackgroundAltHighShape" x:FieldModifier="Public"
                        Fill="{ThemeResource SystemControlBackgroundAltHighBrush}"/>
-        </ScrollViewer.Resources>
+            </ScrollViewer.Resources>
 
-        <Grid x:Name="_root" 
-              Background="{x:Bind RootBackground}"
-              Padding="60" 
-              PointerPressed="TeachingTipDemo_PointerPressed">
+            <Grid x:Name="_root" 
+                  Background="{x:Bind RootBackground}"
+                  Padding="60,0,60,60" 
+                  MaxWidth="{StaticResource ContentMaxWidth}"
+                  PointerPressed="TeachingTipDemo_PointerPressed">
 
-            <Grid ColumnDefinitions="Auto,*"
+                <Grid ColumnDefinitions="Auto,*"
                   VerticalAlignment="Center" HorizontalAlignment="Center"
                   Background="{ThemeResource SystemControlBackgroundAltHighBrush}"
                   Padding="40"
                   CornerRadius="5"
                   ColumnSpacing="50" RowSpacing="40">
-                <Grid.RowDefinitions>
-                    <!-- Search box -->
-                    <RowDefinition Height="Auto" />
+                    <Grid.RowDefinitions>
+                        <!-- Search box -->
+                        <RowDefinition Height="Auto" />
 
-                    <!-- Browse -->
-                    <RowDefinition Height="Auto"/>
+                        <!-- Browse -->
+                        <RowDefinition Height="Auto"/>
 
-                    <!-- API scope -->
-                    <RowDefinition Height="Auto" />
+                        <!-- API scope -->
+                        <RowDefinition Height="Auto" />
 
-                    <!-- Baseline -->
-                    <RowDefinition Height="Auto"/>
+                        <!-- Baseline -->
+                        <RowDefinition Height="Auto"/>
 
-                    <!-- How to -->
-                    <RowDefinition Height="Auto" />
+                        <!-- How to -->
+                        <RowDefinition Height="Auto" />
 
-                    <!-- Illustrations -->
-                    <RowDefinition Height="Auto"/>
+                        <!-- Illustrations -->
+                        <RowDefinition Height="Auto"/>
 
-                    <!-- Settings -->
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
+                        <!-- Settings -->
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
 
-                <!-- Search box row -->
-                <TextBlock Grid.Row="0" Grid.Column="0"
+                    <!-- Search box row -->
+                    <TextBlock Grid.Row="0" Grid.Column="0"
                            Text="Search"
                            HorizontalAlignment="Left"
                            Style="{StaticResource SubtitleTextBlockStyle}"
                            Margin="0,6,0,0"/>
 
-                <local:SearchBox x:Name="_searchBox"  Grid.Row="0" Grid.Column="1"
+                    <local:SearchBox x:Name="_searchBox"  Grid.Row="0" Grid.Column="1"
                                  HorizontalAlignment="Stretch"
                                  IsAllVisible="True"
                                  PlaceholderText = "{x:Bind GetPlaceholderText(local:Manager.Settings.IsWildcardSyntax), Mode=OneWay}" />
 
-                <!-- Browse row -->
-                <TextBlock Grid.Row="1" Grid.Column="0"
+                    <!-- Browse row -->
+                    <TextBlock Grid.Row="1" Grid.Column="0"
                            Text="Browse"
                            HorizontalAlignment="Left"
                            Style="{StaticResource SubtitleTextBlockStyle}" />
 
-                <StackPanel Grid.Row="1" Grid.Column="1" 
+                    <StackPanel Grid.Row="1" Grid.Column="1" 
                             HorizontalAlignment="Left">
 
-                    <local:UniformStackPanel Spacing="5" Orientation="Horizontal" >
-                        <Button Click="ShowAll"
+                        <local:UniformStackPanel Spacing="5" Orientation="Horizontal" >
+                            <Button Click="ShowAll"
                                 HorizontalAlignment="Stretch"
                                 ToolTipService.ToolTip="Show all types and members in this API scope (then you can do search from there)">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <!-- Bulleted list -->
-                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xe8fd;"/>
-                                <TextBlock >Everything</TextBlock>
-                            </StackPanel>
-                        </Button>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <!-- Bulleted list -->
+                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xe8fd;"/>
+                                    <TextBlock >Everything</TextBlock>
+                                </StackPanel>
+                            </Button>
 
-                        <Button Click="ShowNamespaces"
+                            <Button Click="ShowNamespaces"
                                 HorizontalAlignment="Stretch"
                                 ToolTipService.ToolTip="Navigate types in a hierarchy of namespaces">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <!-- Relationship symbol is closest I could find to a hierarchy -->
-                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xF003;"/>
-                                <TextBlock>Namespaces</TextBlock>
-                            </StackPanel>
-                        </Button>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <!-- Relationship symbol is closest I could find to a hierarchy -->
+                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xF003;"/>
+                                    <TextBlock>Namespaces</TextBlock>
+                                </StackPanel>
+                            </Button>
 
-                        <Button x:Name="_assembliesButton" Click="ShowAssemblies"
+                            <Button x:Name="_assembliesButton" Click="ShowAssemblies"
                                 HorizontalAlignment="Stretch"
                                 ToolTipService.ToolTip="Browse loaded assemblies and their metadata">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <!-- Library icon -->
-                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE8F1;"/>
-                                <TextBlock>Assemblies</TextBlock>
-                            </StackPanel>
-                        </Button>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <!-- Library icon -->
+                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE8F1;"/>
+                                    <TextBlock>Assemblies</TextBlock>
+                                </StackPanel>
+                            </Button>
 
-                        <Button x:Name="_psButton" Click="GoToPSClick"
+                            <Button x:Name="_psButton" Click="GoToPSClick"
                                 HorizontalAlignment="Stretch" >
-                            <ToolTipService.ToolTip>
-                                <local:ComplexToolTip
+                                <ToolTipService.ToolTip>
+                                    <local:ComplexToolTip
                                             Title="{x:Bind PowerShellTipText.Item1}"
                                             Subtitle="{x:Bind PowerShellTipText.Item2}"/>
-                            </ToolTipService.ToolTip>
+                                </ToolTipService.ToolTip>
 
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <!-- CommandPrompt -->
-                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xe756;"/>
-                                <TextBlock>PowerShell</TextBlock>
-                            </StackPanel>
-                        </Button>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <!-- CommandPrompt -->
+                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xe756;"/>
+                                    <TextBlock>PowerShell</TextBlock>
+                                </StackPanel>
+                            </Button>
 
-                        <Button Click="ShowHelp" HorizontalAlignment="Stretch">
-                            <Button.KeyboardAccelerators>
-                                <KeyboardAccelerator Key="F1"/>
-                            </Button.KeyboardAccelerators>
+                        </local:UniformStackPanel>
 
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <SymbolIcon Symbol="Help"/>
-                                <TextBlock>Help</TextBlock>
-                            </StackPanel>
-                        </Button>
-                    </local:UniformStackPanel>
+                    </StackPanel>
 
-                </StackPanel>
-
-                <!-- API scope row -->
-                <TextBlock Grid.Row="2" Grid.Column="0"
+                    <!-- API scope row -->
+                    <TextBlock Grid.Row="2" Grid.Column="0"
                            Style="{StaticResource SubtitleTextBlockStyle}"
                            HorizontalAlignment="Left"
                            >API Scope</TextBlock>
 
-                <Grid Grid.Row="2" Grid.Column="1"
-                      ColumnSpacing="20" RowSpacing="20">
+                    <Grid Grid.Row="2" Grid.Column="1"
+                          ColumnSpacing="20" RowSpacing="20">
 
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition MaxWidth="350" Width="*"/>
-                        <ColumnDefinition MaxWidth="350" Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
 
 
-                    <!-- bugbug: this xBind should not be this hard -->
-                    <RadioButton Grid.Row="0" Grid.Column="0"
+                        <!-- bugbug: this xBind should not be this hard -->
+                        <RadioButton Grid.Row="0" Grid.Column="0"
                                  IsChecked="{x:Bind ((local:App)local:App.Current).IsWinPlatformScope, Mode=TwoWay}" 
                                  VerticalAlignment="Top"
                                  GroupName="Test"
                                  AccessKey="W"
                                  DoubleTapped="ApiScope_RadioButton_DoubleTapped">
-                        <StackPanel>
-                            <TextBlock><Underline>W</Underline>indows</TextBlock>
-                            <TextBlock Margin="0,10,0,0" TextWrapping="Wrap" >
-                                        Search the Windows WinRT APIs installed on this machine
-                            </TextBlock>
-                        </StackPanel>
-                    </RadioButton>
-
-                    <!-- RadiButton for WASDK is next to a dropdown button for choosing a channel -->
-                    <Grid Grid.Row="0" Grid.Column="1"
-                          Grid.ColumnDefinitions="*,Auto"
-                          Grid.RowDefinitions="Auto,Auto">
-                        <RadioButton Grid.ColumnSpan="2"
-                                 IsChecked="{x:Bind ((local:App)local:App.Current).IsWinAppScope, Mode=TwoWay}" 
-                                 VerticalAlignment="Top"
-                                     HorizontalAlignment="Left"
-                                 GroupName="Test"
-                                 DoubleTapped="ApiScope_RadioButton_DoubleTapped"
-                                 AccessKey="K">
                             <StackPanel>
-                                <TextBlock>Windows App SD<Underline>K</Underline></TextBlock>
-                                <TextBlock Margin="0,10,0,0"  TextWrapping="Wrap" >
-                                        Search the Windows App SDK, downloading it from nuget.org
+                                <TextBlock><Underline>W</Underline>indows</TextBlock>
+                                <TextBlock Margin="0,10,0,0" TextWrapping="Wrap" >
+                                        Search the Windows WinRT APIs installed on this machine
                                 </TextBlock>
                             </StackPanel>
                         </RadioButton>
 
-                        <DropDownButton x:Name="_winAppSdkVersionButton"
+                        <!-- RadiButton for WASDK is next to a dropdown button for choosing a channel -->
+                        <Grid Grid.Row="0" Grid.Column="1"
+                          Grid.ColumnDefinitions="*,Auto"
+                          Grid.RowDefinitions="Auto,Auto">
+                            <RadioButton Grid.ColumnSpan="2"
+                                 IsChecked="{x:Bind ((local:App)local:App.Current).IsWinAppScope, Mode=TwoWay}" 
+                                 VerticalAlignment="Top"
+                                 HorizontalAlignment="Left"
+                                 GroupName="Test"
+                                 DoubleTapped="ApiScope_RadioButton_DoubleTapped"
+                                 AccessKey="K">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock>Windows App SD<Underline>K</Underline></TextBlock>
+                                        <local:NugetErrorIcon 
+                                            Visibility="{x:Bind local:Utils.VisibleIf(local:App.WinAppScopeLoader.HadLoadError), Mode=OneWay}" />
+                                    </StackPanel>
+
+                                    <TextBlock Margin="0,10,0,0"  TextWrapping="Wrap" >
+                                        Search the Windows App SDK, downloading it from nuget.org
+                                    </TextBlock>
+                                </StackPanel>
+                            </RadioButton>
+
+                            <DropDownButton x:Name="_winAppSdkVersionButton"
                                         Grid.Column="1"
                                         VerticalAlignment="Top"
                                         Content="{x:Bind local:App.Instance.WinAppSDKChannel, Mode=OneWay}">
-                            <DropDownButton.Flyout>
-                                <MenuFlyout >
-                                    <MenuFlyoutItem Click="SelectWasdkStable">Stable</MenuFlyoutItem>
-                                    <MenuFlyoutItem Click="SelectWasdkPreview">Preview</MenuFlyoutItem>
-                                    <MenuFlyoutItem Click="SelectWasdkExperimental">Experimental</MenuFlyoutItem>
-                                </MenuFlyout>
-                            </DropDownButton.Flyout>
-                        </DropDownButton>
-                    </Grid>
+                                <DropDownButton.Flyout>
+                                    <MenuFlyout >
+                                        <MenuFlyoutItem Click="SelectWasdkStable">Stable</MenuFlyoutItem>
+                                        <MenuFlyoutItem Click="SelectWasdkPreview">Preview</MenuFlyoutItem>
+                                        <MenuFlyoutItem Click="SelectWasdkExperimental">Experimental</MenuFlyoutItem>
+                                    </MenuFlyout>
+                                </DropDownButton.Flyout>
+                            </DropDownButton>
+                        </Grid>
 
-                    <RadioButton Grid.Row="1" Grid.Column="0" 
+                        <!-- Radio Button for Win32 -->
+                        <RadioButton Grid.Row="1" Grid.Column="0" 
                                  IsChecked="{x:Bind ((local:App)local:App.Current).IsWin32Scope, Mode=TwoWay}" 
                                  VerticalAlignment="Top"
                                  GroupName="Test"
                                  DoubleTapped="ApiScope_RadioButton_DoubleTapped"
                                  AccessKey="3">
-                        <StackPanel>
-                            <TextBlock x:Name="_win32ScopeLabel">Win<Underline>3</Underline>2</TextBlock>
-                            <TextBlock Margin="0,10,0,0"  TextWrapping="Wrap" >
+                            <StackPanel>
+
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="_win32ScopeLabel">Win<Underline>3</Underline>2</TextBlock>
+                                    <local:NugetErrorIcon 
+                                            Visibility="{x:Bind local:Utils.VisibleIf(local:App.Win32ScopeLoader.HadLoadError), Mode=OneWay}" />
+                                </StackPanel>
+
+                                <TextBlock Margin="0,10,0,0"  TextWrapping="Wrap" >
                                 Search the Win32 API (using the
                                 <Hyperlink NavigateUri="https://github.com/microsoft/win32metadata">Win32 Metadata project</Hyperlink>)
-                            </TextBlock>
-                        </StackPanel>
-                    </RadioButton>
+                                </TextBlock>
+                            </StackPanel>
+                        </RadioButton>
 
-                    <Grid Grid.Row="1" Grid.Column="1"
+                        <Grid Grid.Row="1" Grid.Column="1"
                           Grid.ColumnDefinitions="*,Auto">
-                        <RadioButton Grid.ColumnSpan="2"
+                            <RadioButton Grid.ColumnSpan="2"
                                  IsChecked="{x:Bind ((local:App)local:App.Current).IsWebView2Scope, Mode=TwoWay}" 
                                  VerticalAlignment="Top"
                                      HorizontalAlignment="Left"
                                  GroupName="Test"
                                  DoubleTapped="ApiScope_RadioButton_DoubleTapped"
                                  AccessKey="2">
-                            <StackPanel>
-                                <TextBlock x:Name="_webView2ScopeLabel">WebView<Underline>2</Underline></TextBlock>
-                                <TextBlock Margin="0,10,0,0"  TextWrapping="Wrap" >
-                                    WebView2 APIs, downloaded from nuget.org
-                                </TextBlock>
-                            </StackPanel>
-                        </RadioButton>
+                                <StackPanel>
 
-                        <DropDownButton x:Name="_webView2VersionButton"
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="_webView2ScopeLabel">WebView<Underline>2</Underline></TextBlock>
+                                        <local:NugetErrorIcon 
+                                            Visibility="{x:Bind local:Utils.VisibleIf(local:App.WebView2ScopeLoader.HadLoadError), Mode=OneWay}" />
+                                    </StackPanel>
+
+                                    <TextBlock Margin="0,10,0,0"  TextWrapping="Wrap" >
+                                    WebView2 APIs, downloaded from nuget.org
+                                    </TextBlock>
+                                </StackPanel>
+                            </RadioButton>
+
+                            <DropDownButton x:Name="_webView2VersionButton"
                                         Grid.Column="1"
                                         VerticalAlignment="Top"
                                         Content="{x:Bind local:App.Instance.WebView2Channel, Mode=OneWay}">
-                            <DropDownButton.Flyout>
-                                <MenuFlyout>
-                                    <MenuFlyoutItem Click="SelectWebView2Stable">Stable</MenuFlyoutItem>
-                                    <MenuFlyoutItem Click="SelectWebView2Preview">Preview</MenuFlyoutItem>
-                                </MenuFlyout>
-                            </DropDownButton.Flyout>
-                        </DropDownButton>
-                    </Grid>
+                                <DropDownButton.Flyout>
+                                    <MenuFlyout>
+                                        <MenuFlyoutItem Click="SelectWebView2Stable">Stable</MenuFlyoutItem>
+                                        <MenuFlyoutItem Click="SelectWebView2Preview">Preview</MenuFlyoutItem>
+                                    </MenuFlyout>
+                                </DropDownButton.Flyout>
+                            </DropDownButton>
+                        </Grid>
 
 
-                    <RadioButton Grid.Row="2" Grid.Column="0" 
+                        <RadioButton Grid.Row="2" Grid.Column="0" 
                                  IsEnabled="{x:Bind local:App.Instance.IsDotNetCoreEnabled}"
                                  IsChecked="{x:Bind ((local:App)local:App.Current).IsDotNetScope, Mode=TwoWay}" 
                                  VerticalAlignment="Top"
                                  GroupName="Test"
                                  DoubleTapped="ApiScope_RadioButton_DoubleTapped"
                                  AccessKey="D">
-                        <StackPanel>
-                            <TextBlock x:Name="_dotNetScopeLabel"><Underline>D</Underline>otNet Runtime <Run Text="{x:Bind local:Utils.Parenthesize(local:DotNetTypeSet.DotNetCoreVersion)}"/></TextBlock>
-                            <TextBlock Margin="0,10,0,0"  TextWrapping="Wrap" >
+                            <StackPanel>
+                                <TextBlock x:Name="_dotNetScopeLabel"><Underline>D</Underline>otNet Runtime <Run Text="{x:Bind local:Utils.Parenthesize(local:DotNetTypeSet.DotNetCoreVersion)}"/></TextBlock>
+                                <TextBlock Margin="0,10,0,0"  TextWrapping="Wrap" >
                                 The base runtime, used by all frameworks.
                                 So for example this has String and List&lt;T&gt;, but not WPF or WinForms.
-                            </TextBlock>
-                        </StackPanel>
-                    </RadioButton>
+                                This shows the local .Net SDK and is disabled if that's not installed.
+                                </TextBlock>
+                            </StackPanel>
+                        </RadioButton>
 
-                    <RadioButton Grid.Row="2" Grid.Column="1" 
+                        <RadioButton Grid.Row="2" Grid.Column="1" 
                                  IsEnabled="{x:Bind local:App.Instance.IsDotNetWindowsEnabled}"
                                  IsChecked="{x:Bind ((local:App)local:App.Current).IsDotNetWindowsScope, Mode=TwoWay}" 
                                  VerticalAlignment="Top"
                                  GroupName="Test"
                                  DoubleTapped="ApiScope_RadioButton_DoubleTapped"
                                  AccessKey="O">
-                        <StackPanel>
-                            <TextBlock x:Name="_dotNetWindowsScopeLabel">D<Underline>o</Underline>tNet Windows</TextBlock>
-                            <TextBlock Margin="0,10,0,0"  TextWrapping="Wrap" >
+                            <StackPanel>
+                                <TextBlock x:Name="_dotNetWindowsScopeLabel">D<Underline>o</Underline>tNet Windows</TextBlock>
+                                <TextBlock Margin="0,10,0,0"  TextWrapping="Wrap" >
                                 .Net Windows Desktop libraries. This includes WPF and WinForms.
-                            </TextBlock>
-                        </StackPanel>
-                    </RadioButton>
+                                This shows the local .Net SDK and is disabled if that's not installed.
+                                </TextBlock>
+                            </StackPanel>
+                        </RadioButton>
 
 
 
-                    <!-- Custom API scope -->
-                    <!-- bugbug: can't figure out how to get the border to the be same as the search box -->
-                    <Grid Grid.Row="3" Grid.ColumnSpan="2" 
+                        <!-- Custom API scope -->
+                        <!-- bugbug: can't figure out how to get the border to the be same as the search box -->
+                        <Grid Grid.Row="3" Grid.ColumnSpan="2" 
                           VerticalAlignment="Top"
                           Padding="0,7,0,0"
                           BorderThickness="0,1,0,0" 
                           BorderBrush="{ThemeResource SystemAccentColorLight1}">
-                        <Border Background="{ThemeResource SystemControlBackgroundChromeMediumBrush}"
+                            <Border Background="{ThemeResource SystemControlBackgroundChromeMediumBrush}"
                                             Margin="-10"
                                             Visibility="{x:Bind IsDraggingOverCustom, Mode=OneWay}"/>
 
-                        <RadioButton IsChecked="{x:Bind ((local:App)local:App.Current).IsCustomApiScope, Mode=TwoWay}"
+                            <RadioButton IsChecked="{x:Bind ((local:App)local:App.Current).IsCustomApiScope, Mode=TwoWay}"
                                      GroupName="Test"
                                      AccessKey="C"
                                      AllowDrop="True" 
                                      DoubleTapped="ApiScope_RadioButton_DoubleTapped"
                                      DragOver="HandleDragOver" Drop="CustomScope_Drop"
                                      DragEnter="CustomScope_DragEnter" DragLeave="CustomScope_DragLeave">
-                            <StackPanel>
-                                <TextBlock x:Name="_customFileLabel"><Underline>C</Underline>ustom file</TextBlock>
-                                <TextBlock Margin="0,10,0,0"  TextWrapping="Wrap" >
-                                    Pick DLLs/WinMDs/Nupkgs to search. Use the open button or drag a file here.
-                                </TextBlock>
+                                <StackPanel>
+                                    <TextBlock x:Name="_customFileLabel"><Underline>C</Underline>ustom files</TextBlock>
+                                    <TextBlock Margin="0,10,0,0"  TextWrapping="Wrap" >
+                                    Pick DLLs/WinMDs/Nupkgs to search. Use the open button or drag one or more files here.
+                                    </TextBlock>
 
-                                <local:UniformStackPanel Margin="0,10,0,0" 
+                                    <local:UniformStackPanel Margin="0,10,0,0" 
                                                          Orientation="Horizontal"
                                                          Spacing="5">
-                                    <Button Click="OpenCustomClick" HorizontalAlignment="Stretch">Open</Button>
-                                    <Button Content="Close all" 
+                                        <Button Click="OpenCustomClick" HorizontalAlignment="Stretch">Open</Button>
+                                        <Button Content="Close all" 
                                             Click="CloseCustomClick"
                                             HorizontalAlignment="Stretch"
                                             IsEnabled="{x:Bind local:Utils.IsntEmpty(local:DesktopManager2.CustomApiScopeFileNames.Value), Mode=OneWay}" />
-                                </local:UniformStackPanel>
+                                    </local:UniformStackPanel>
 
-                                <!-- Show loaded custom filenames -->
-                                <StackPanel Margin="0,5,0,0">
-                                    <TextBlock Text="Current:" TextWrapping="Wrap"/>
-                                    <local:FilenameList Filenames="{x:Bind local:DesktopManager2.CustomApiScopeFileNames.Value, Mode=OneWay}"
+                                    <!-- Show loaded custom filenames -->
+                                    <StackPanel Margin="0,5,0,0">
+                                        <TextBlock Text="Current:" TextWrapping="Wrap"/>
+                                        <local:FilenameList Filenames="{x:Bind local:DesktopManager2.CustomApiScopeFileNames.Value, Mode=OneWay}"
                                                         FilenameRemoved="RemoveCustomFile_Click" />
 
+                                    </StackPanel>
                                 </StackPanel>
-                            </StackPanel>
-                        </RadioButton>
+                            </RadioButton>
+                        </Grid>
+
                     </Grid>
 
-                </Grid>
-
-                <!-- Baseline row -->
-                <TextBlock x:Name="_baseline"  Grid.Row="3" Grid.Column="0"
+                    <!-- Baseline row -->
+                    <TextBlock x:Name="_baseline"  Grid.Row="3" Grid.Column="0"
                            Style="{StaticResource SubtitleTextBlockStyle}"
                            Margin="0,5,0,0"
                            HorizontalAlignment="Left"
                            >API diffs</TextBlock>
 
-                <Grid Grid.Row="3" Grid.Column="1">
+                    <Grid Grid.Row="3" Grid.Column="1">
 
-                    <!-- IsExpanded is set in code-behind -->
-                    <Expander x:Name="_baselineExpander">
-                        <Expander.Header>
+                        <!-- IsExpanded is set in code-behind -->
+                        <Expander x:Name="_baselineExpander">
+                            <Expander.Header>
+                                <Grid>
+                                    <!-- Dummy line to get the width when closed to match when open -->
+                                    <!-- bugbug -->
+                                    <TextBlock Opacity="0" Text="{x:Bind _baselineDescription.Text}"/>
+
+                                    <TextBlock>Baseline APIs</TextBlock>
+                                </Grid>
+                            </Expander.Header>
                             <Grid>
-                                <!-- Dummy line to get the width when closed to match when open -->
-                                <!-- bugbug -->
-                                <TextBlock Opacity="0" Text="{x:Bind _baselineDescription.Text}"/>
-
-                                <TextBlock>Baseline APIs</TextBlock>
-                            </Grid>
-                        </Expander.Header>
-                        <Grid>
-                            <!-- {ThemeResource ApplicationPageBackgroundThemeBrush} -->
-                            <Border Background="{ThemeResource SystemControlBackgroundChromeMediumBrush}"
+                                <!-- {ThemeResource ApplicationPageBackgroundThemeBrush} -->
+                                <Border Background="{ThemeResource SystemControlBackgroundChromeMediumBrush}"
                                             Margin="-10"
                                             Visibility="{x:Bind IsDraggingOverBaseline, Mode=OneWay}" 
                                             />
 
-                            <!-- Set the Background to transparent so that the drag/drop hit-testing always works -->
-                            <StackPanel AllowDrop="True" DragOver="HandleDragOver" Drop="Baseline_Drop"
+                                <!-- Set the Background to transparent so that the drag/drop hit-testing always works -->
+                                <StackPanel AllowDrop="True" DragOver="HandleDragOver" Drop="Baseline_Drop"
                                 DragEnter="Baseline_DragEnter" DragLeave="Baseline_DragLeave"
                                 Background="Transparent">
 
-                                <TextBlock x:Name="_baselineDescription" 
+                                    <TextBlock x:Name="_baselineDescription" 
                                            Margin="0,10" TextWrapping="Wrap">Setting a baseline lets you compare the selected set of APIs to the baseline. Use the open button or drag a file here</TextBlock>
-                                <CheckBox IsThreeState="False" 
+                                    <CheckBox IsThreeState="False" 
                                   IsChecked="{x:Bind Settings.CompareToBaseline, Mode=TwoWay}" 
                                   Content="Show only new compared to baseline"
                                   IsEnabled="{x:Bind local:App.Instance.IsBaselineScopeLoaded, Mode=OneWay}"/>
 
-                                <!-- Open/Close buttons -->
-                                <local:UniformStackPanel Orientation="Horizontal" Margin="0,5" Spacing="5">
-                                    <Button Click="AddBaseline">Open</Button>
-                                    <Button Click="CloseAllBaseline"
+                                    <!-- Open/Close buttons -->
+                                    <local:UniformStackPanel Orientation="Horizontal" Margin="0,5" Spacing="5">
+                                        <Button Click="AddBaseline">Open</Button>
+                                        <Button Click="CloseAllBaseline"
                                         IsEnabled="{x:Bind local:App.Instance.IsBaselineScopeLoaded, Mode=OneWay}">Close</Button>
-                                </local:UniformStackPanel>
+                                    </local:UniformStackPanel>
 
-                                <!-- Show filenames -->
-                                <local:FilenameList Margin="0,5,0,0"
+                                    <!-- Show filenames -->
+                                    <local:FilenameList Margin="0,5,0,0"
                                                     Filenames="{x:Bind local:App.Instance.BaselineFilenames, Mode=OneWay}"
                                                     FilenameRemoved="BaselineFilenameRemoved"/>
 
-                            </StackPanel>
-                        </Grid>
-                    </Expander>
-                </Grid>
+                                </StackPanel>
+                            </Grid>
+                        </Expander>
+                    </Grid>
 
 
 
-                <!-- How to row -->
-                <StackPanel Grid.Row="4" Grid.Column="0" >
-                    <TextBlock Style="{StaticResource SubtitleTextBlockStyle}"
+                    <!-- How to row -->
+                    <StackPanel Grid.Row="4" Grid.Column="0" >
+                        <TextBlock Style="{StaticResource SubtitleTextBlockStyle}"
                            HorizontalAlignment="Left"
                            Margin="0">How to</TextBlock>
-                    
-                    <HyperlinkButton Click="ShowHelp" HorizontalAlignment="Left" Margin="0">
-                        <StackPanel Orientation="Horizontal" >
-                            <TextBlock>Full help</TextBlock>
-                        </StackPanel>
-                    </HyperlinkButton>
-                </StackPanel>
+
+                        <HyperlinkButton Click="ShowHelp" HorizontalAlignment="Left" Margin="0">
+                            <StackPanel Orientation="Horizontal" >
+                                <TextBlock>Full help</TextBlock>
+                            </StackPanel>
+                        </HyperlinkButton>
+                    </StackPanel>
 
 
-                <StackPanel Grid.Row="4" Grid.Column="1"
+                    <StackPanel Grid.Row="4" Grid.Column="1"
                             VerticalAlignment="Top" HorizontalAlignment="Left"
                             MaxWidth="600"
                             Margin="0,6,0,0" >
 
-                    <TextBlock TextWrapping="Wrap">Use the search box above to search the APIs you select on the right</TextBlock>
+                        <TextBlock TextWrapping="Wrap">Use the search box above to search the APIs you select on the right</TextBlock>
 
-                    <TextBlock Margin="0,12,0,0">Example search strings:</TextBlock>
-                    <StackPanel Margin="15,5,0,0">
-                        <TextBlock>button</TextBlock>
-                        <TextBlock>button.*args</TextBlock>
-                        <TextBlock>^button</TextBlock>
-                        <TextBlock>button$</TextBlock>
-                        <TextBlock>but::cli</TextBlock>
-                        <TextBlock>button Namespace:controls</TextBlock>
-                        <TextBlock>iasync&lt;storagefile</TextBlock>
+                        <TextBlock Margin="0,12,0,0">Example search strings:</TextBlock>
+                        <StackPanel Margin="15,5,0,0">
+                            <TextBlock>button</TextBlock>
+                            <TextBlock>button.*args</TextBlock>
+                            <TextBlock>^button</TextBlock>
+                            <TextBlock>button$</TextBlock>
+                            <TextBlock>but::cli</TextBlock>
+                            <TextBlock>button Namespace:controls</TextBlock>
+                            <TextBlock>iasync&lt;storagefile</TextBlock>
+                        </StackPanel>
+
+                        <TextBlock TextWrapping="Wrap" Margin="0,10,0,0">The search string is checked against type/property/method/event/field names.  It's also checked against parameter names and their types, against ancestors of a class, against implemented interfaces on a class, and anything else on an API that can be found.</TextBlock>
+
+                        <StackPanel Margin="0,15,0,0" x:Name="_commandPromptText">
+                            <TextBlock TextWrapping="Wrap" >You can launch the app from the command prompt too, optionally passing in filenames. You can also launch as a hyperlink. For example:</TextBlock>
+                            <TextBlock TextWrapping="Wrap" IsTextSelectionEnabled="True">&gt; tempo</TextBlock>
+                            <TextBlock TextWrapping="Wrap" IsTextSelectionEnabled="True">&gt; tempo MyComponent.dll</TextBlock>
+                            <TextBlock TextWrapping="Wrap" IsTextSelectionEnabled="True">&gt; tempo /diff ComponentV1.nupkg ComponentV2.nupkg</TextBlock>
+                            <TextBlock TextWrapping="Wrap" IsTextSelectionEnabled="True">&gt; tempo /ps /winappsdk</TextBlock>
+                            <TextBlock TextWrapping="Wrap" IsTextSelectionEnabled="True">&gt; start "tempo:Button"</TextBlock>
+                        </StackPanel>
+
                     </StackPanel>
 
-                    <TextBlock TextWrapping="Wrap" Margin="0,10,0,0">The search string is checked against type/property/method/event/field names.  It's also checked against parameter names and their types, against ancestors of a class, against implemented interfaces on a class, and anything else on an API that can be found.</TextBlock>
-
-                    <StackPanel Margin="0,15,0,0" x:Name="_commandPromptText">
-                        <TextBlock TextWrapping="Wrap" >You can launch the app from the command prompt too, optionally passing in filenames. You can also launch as a hyperlink. For example:</TextBlock>
-                        <TextBlock TextWrapping="Wrap" IsTextSelectionEnabled="True">&gt; tempo</TextBlock>
-                        <TextBlock TextWrapping="Wrap" IsTextSelectionEnabled="True">&gt; tempo MyComponent.dll</TextBlock>
-                        <TextBlock TextWrapping="Wrap" IsTextSelectionEnabled="True">&gt; tempo /diff ComponentV1.nupkg ComponentV2.nupkg</TextBlock>
-                        <TextBlock TextWrapping="Wrap" IsTextSelectionEnabled="True">&gt; tempo /ps /winappsdk</TextBlock>
-                        <TextBlock TextWrapping="Wrap" IsTextSelectionEnabled="True">&gt; start "tempo:Button"</TextBlock>
-                    </StackPanel>
-
-                </StackPanel>
-
-                <!-- Illustrations row -->
-                <TextBlock Grid.Row="5" Grid.Column="0"
+                    <!-- Illustrations row -->
+                    <TextBlock Grid.Row="5" Grid.Column="0"
                            Style="{StaticResource SubtitleTextBlockStyle}"
                            HorizontalAlignment="Left"
                            >Illustrations</TextBlock>
 
-                <StackPanel Grid.Row="5" Grid.Column="1"
+                    <StackPanel Grid.Row="5" Grid.Column="1"
                             Margin="0,5,0,0" >
-                    <StackPanel >
-                        <TextBlock>
+                        <StackPanel >
+                            <TextBlock>
                                 <Hyperlink Click="TextRamp_Click">Type ramp</Hyperlink><LineBreak/>
                                 <Run Text="{x:Bind local:TypeRampIllustration.Description}"/>
-                        </TextBlock>
-                    </StackPanel>
+                            </TextBlock>
+                        </StackPanel>
 
-                    <StackPanel Margin="{StaticResource VerticalMargin}">
-                        <TextBlock>
+                        <StackPanel Margin="{StaticResource VerticalMargin}">
+                            <TextBlock>
                                 <Hyperlink Click="ColorSamples_Click">Colors</Hyperlink><LineBreak/>
                                 <Run Text="{x:Bind local:ColorsIllustration.Description}"/>
-                        </TextBlock>
-                    </StackPanel>
+                            </TextBlock>
+                        </StackPanel>
 
-                    <StackPanel Margin="{StaticResource VerticalMargin}">
-                        <TextBlock>
+                        <StackPanel Margin="{StaticResource VerticalMargin}">
+                            <TextBlock>
                                 <Hyperlink Click="SymbolsSamples_Click">Symbols</Hyperlink><LineBreak/>
                                 <Run Text="{x:Bind local:SymbolsIllustration.Description}"/>
-                        </TextBlock>
+                            </TextBlock>
+                        </StackPanel>
                     </StackPanel>
-                </StackPanel>
 
-                <!-- Settings row -->
-                <TextBlock Grid.Row="6" Grid.Column="0"
-                           Style="{StaticResource SubtitleTextBlockStyle}"
-                           Margin="0,5,0,0"
-                           HorizontalAlignment="Left"
-                           >Settings</TextBlock>
-
-                <StackPanel Grid.Row="6" Grid.Column="1" Spacing="20">
-                    <Expander Header="Theme"
-                              HorizontalAlignment="Stretch"
-                              HorizontalContentAlignment="Stretch">
-                        <StackPanel Spacing="12" MaxWidth="700">
-                            <TextBlock TextWrapping="Wrap">The default theme is whatever you've set in the Settings app. Use Ctrl+Shift+T to toggle themes</TextBlock>
-                            <local:UniformStackPanel Orientation="Horizontal" Margin="0,5">
-                                <RadioButton IsChecked="{x:Bind local:App.Instance.IsSystemTheme, Mode=TwoWay}"
-                                             Content="Default"
-                                             GroupName="ThemeRadioButtons"/>
-                                <RadioButton IsChecked="{x:Bind local:App.Instance.IsLightTheme, Mode=TwoWay}"
-                                             Content="Light"
-                                             GroupName="ThemeRadioButtons"/>
-                                <RadioButton IsChecked="{x:Bind local:App.Instance.IsDarkTheme, Mode=TwoWay}"
-                                             Content="Dark"
-                                             GroupName="ThemeRadioButtons"/>
-                            </local:UniformStackPanel>
-                        </StackPanel>
-                    </Expander>
-
-                    <Expander Header="NuGet package source"
-                              HorizontalAlignment="Stretch"
-                              HorizontalContentAlignment="Stretch">
-                        <StackPanel Spacing="12" MaxWidth="700">
-                            <TextBlock TextWrapping="Wrap"
-                                       Text="Use an alternate NuGet v3 feed if nuget.org is unavailable. Leave blank to use nuget.org."/>
-                            <TextBox x:Name="_nugetSourceUri"
-                                     Header="Feed URI"
-                                     PlaceholderText="https://proxy.example/nuget/v3/index.json"
-                                     Text="{x:Bind local:App.Instance.NuGetSourceUri, Mode=OneWay}"/>
-                            <Button Content="Save" Click="SaveNuGetSource_Click"/>
-                            <InfoBar x:Name="_nugetSourceStatus" IsOpen="False" IsClosable="False"/>
-                            <TextBlock TextWrapping="Wrap"
-                                       Text="Changes apply to new package requests. Restart Tempo to rerun background preloading with the new setting."/>
-                        </StackPanel>
-                    </Expander>
-                </StackPanel>
-
-
+                </Grid>
             </Grid>
-        </Grid>
-    </ScrollViewer>
+        </ScrollViewer>
 
+        <!-- This is the top of the root Grid, Row 0. It's here after Row 1 in the markup so that it doesn't take initial keyboard focus -->
+        <Grid Grid.Row="0" HorizontalAlignment="Stretch" MaxWidth="1200" Padding="60,15,0,0">
+            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,5,60,15" >
+                <Button Click="ShowSettings" HorizontalAlignment="Stretch" ToolTipService.ToolTip="Settings">
+                    <SymbolIcon Symbol="Setting"/>
+                </Button>
+
+                <Button Click="ShowHelp" HorizontalAlignment="Stretch" ToolTipService.ToolTip="Help">
+                    <Button.KeyboardAccelerators>
+                        <KeyboardAccelerator Key="F1"/>
+                    </Button.KeyboardAccelerators>
+                    <SymbolIcon Symbol="Help"/>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+    </Grid>
 </local:MySerializableControl>

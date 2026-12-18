@@ -7,7 +7,7 @@ namespace Tempo
     /// <summary>
     /// Loader for the WinAppSDK API Scope
     /// </summary>
-    internal class WinAppScopeLoader : ApiScopeLoader
+    public class WinAppScopeLoader : ApiScopeLoader
     {
         WinAppTypeSetLoader _typeSetLoader;
 

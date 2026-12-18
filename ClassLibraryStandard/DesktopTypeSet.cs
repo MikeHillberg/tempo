@@ -166,7 +166,7 @@ namespace Tempo
     public class WebView2TypeSet : MRTypeSet
     {
         internal static readonly string PackageName = "Microsoft.Web.WebView2";
-        internal static readonly string StaticName = "WebView2";
+        public static readonly string StaticName = "WebView2";
         public WebView2TypeSet(bool useWinRTProjections) : base(StaticName, useWinRTProjections) { }
 
         protected override string GetXmlFileName(AssemblyViewModel a)
@@ -215,7 +215,7 @@ namespace Tempo
 
     public class CustomTypeSet : WinPlatTypeSet
     {
-        new static public string StaticName = "SD";
+        new static public string StaticName = "Custom";
         public CustomTypeSet() : base(StaticName) { }
     }
 
