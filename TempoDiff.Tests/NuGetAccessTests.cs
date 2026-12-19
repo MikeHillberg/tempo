@@ -2,11 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -30,16 +32,58 @@ namespace Tempo.Tests
             var packageId = "TempoProxyTest" + Guid.NewGuid().ToString("N");
             var packagePath = $"flat/{packageId.ToLowerInvariant()}/1.0.0/{packageId.ToLowerInvariant()}.1.0.0.nupkg";
             var registrationPath = $"registration/{packageId.ToLowerInvariant()}/index.json";
+            var dependencyId = packageId + ".Dependency";
+            var dependencyPath = $"flat/{dependencyId.ToLowerInvariant()}/1.1.0-experimental/{dependencyId.ToLowerInvariant()}.1.1.0-experimental.nupkg";
+            var newerDependencyPath = $"flat/{dependencyId.ToLowerInvariant()}/2.0.0/{dependencyId.ToLowerInvariant()}.2.0.0.nupkg";
             var cachePath = Path.Combine(Path.GetTempPath(), packageId);
             var originalFeed = DesktopManager2.NuGetFeedUri;
             var originalCache = DesktopManager2.PackagesCachePath;
             var requests = new List<string>();
-            using var package = new MemoryStream();
-            using (var zip = new ZipArchive(package, ZipArchiveMode.Create, leaveOpen: true))
-            using (var writer = new StreamWriter(zip.CreateEntry(packageId + ".nuspec").Open()))
+            byte[] CreatePackage(string id, string version, string dependencies = "")
             {
-                writer.Write($"<package><metadata><id>{packageId}</id><version>1.0.0</version><authors>Tempo</authors><description>Proxy test</description></metadata></package>");
+                using var stream = new MemoryStream();
+                using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+                using (var writer = new StreamWriter(zip.CreateEntry(id + ".nuspec").Open()))
+                {
+                    writer.Write($"<package><metadata><id>{id}</id><version>{version}</version><authors>Tempo</authors><description>Feed test</description>{dependencies}</metadata></package>");
+                }
+                return stream.ToArray();
             }
+
+            string Registration(string id, params string[] versions)
+            {
+                var entries = versions.Select(version => new Dictionary<string, object>
+                {
+                    ["@id"] = $"{feed}registration/{id.ToLowerInvariant()}/{version}.json",
+                    ["catalogEntry"] = new { id, version, listed = true, authors = "Tempo", description = "Feed test" },
+                    ["packageContent"] = $"{feed}flat/{id.ToLowerInvariant()}/{version}/{id.ToLowerInvariant()}.{version}.nupkg"
+                }).ToArray();
+                return JsonSerializer.Serialize(new Dictionary<string, object>
+                {
+                    ["@id"] = $"{feed}registration/{id.ToLowerInvariant()}/index.json",
+                    ["count"] = 1,
+                    ["items"] = new[]
+                    {
+                        new Dictionary<string, object>
+                        {
+                            ["@id"] = $"{feed}registration/{id.ToLowerInvariant()}/page.json",
+                            ["count"] = versions.Length,
+                            ["lower"] = versions.First(),
+                            ["upper"] = versions.Last(),
+                            ["items"] = entries
+                        }
+                    }
+                });
+            }
+
+            var package = CreatePackage(packageId, "1.0.0",
+                $"<dependencies><dependency id=\"{dependencyId}\" version=\"1.1.0-experimental\" /></dependencies>");
+            var packages = new Dictionary<string, byte[]>
+            {
+                [packagePath] = package,
+                [dependencyPath] = CreatePackage(dependencyId, "1.1.0-experimental"),
+                [newerDependencyPath] = CreatePackage(dependencyId, "2.0.0")
+            };
 
             using var listener = new HttpListener();
             listener.Prefixes.Add(feed);
@@ -63,21 +107,18 @@ namespace Tempo.Tests
                                 """,
                             _ when path == $"flat/{packageId.ToLowerInvariant()}/index.json" =>
                                 """{"versions":["1.0.0"]}""",
-                            _ when path == registrationPath => $$"""
-                                {"@id":"{{feed}}{{registrationPath}}","count":1,"items":[
-                                  {"@id":"{{feed}}registration/page.json","count":1,"lower":"1.0.0","upper":"1.0.0","items":[
-                                    {"@id":"{{feed}}registration/1.0.0.json","catalogEntry":{
-                                      "@id":"{{feed}}catalog/1.0.0.json","id":"{{packageId}}","version":"1.0.0","listed":true,
-                                      "authors":"Tempo","description":"Proxy test"},
-                                      "packageContent":"{{feed}}{{packagePath}}"}]}]}
-                                """,
+                            _ when path == registrationPath => Registration(packageId, "1.0.0"),
+                            _ when path == $"flat/{dependencyId.ToLowerInvariant()}/index.json" =>
+                                """{"versions":["1.1.0-experimental","2.0.0"]}""",
+                            _ when path == $"registration/{dependencyId.ToLowerInvariant()}/index.json" =>
+                                Registration(dependencyId, "1.1.0-experimental", "2.0.0"),
                             _ => null
                         };
 
-                        var bytes = path == packagePath ? package.ToArray()
+                        var bytes = packages.TryGetValue(path, out var content) ? content
                             : json != null ? Encoding.UTF8.GetBytes(json) : Array.Empty<byte>();
                         context.Response.StatusCode = bytes.Length == 0 ? 404 : 200;
-                        context.Response.ContentType = path == packagePath ? "application/octet-stream" : "application/json";
+                        context.Response.ContentType = path.EndsWith(".nupkg") ? "application/octet-stream" : "application/json";
                         context.Response.ContentLength64 = bytes.Length;
                         await context.Response.OutputStream.WriteAsync(bytes);
                         context.Response.Close();
@@ -94,7 +135,29 @@ namespace Tempo.Tests
                 DesktopManager2.PackagesCachePath = cachePath;
                 var result = await DesktopManager2.DownloadLatestPackageFromNugetToDirectory(packageId, task: null);
                 Assert.AreEqual("1.0.0", result.Version);
-                CollectionAssert.AreEqual(package.ToArray(), File.ReadAllBytes(result.PrimaryPath));
+                CollectionAssert.AreEqual(package, File.ReadAllBytes(result.PrimaryPath));
+
+                var downloaded = await Task.Run(() =>
+                {
+                    var primary = DesktopManager2.DownloadNugetPackageAndDependencies(
+                        packageId, prereleaseTag: null, loadDependencies: true, task: null,
+                        versionRange: null, out var dependencies);
+                    return (Primary: primary, Dependencies: dependencies);
+                });
+                Assert.AreEqual(result.PrimaryPath, downloaded.Primary.PrimaryPath);
+                Assert.AreEqual("1.0.0", downloaded.Primary.Version);
+                CollectionAssert.AreEqual(new[]
+                {
+                    Path.Combine(cachePath, dependencyId, "1.1.0-experimental", dependencyId + ".nupkg")
+                }, downloaded.Dependencies);
+                CollectionAssert.AreEqual(packages[dependencyPath], File.ReadAllBytes(downloaded.Dependencies.Single()));
+                CollectionAssert.DoesNotContain(requests, newerDependencyPath);
+
+                var latest = await DesktopManager2.DownloadLatestPackageFromNugetToDirectory(dependencyId, task: null);
+                Assert.AreEqual("2.0.0", latest.Version);
+                var experimental = await DesktopManager2.DownloadLatestPackageFromNugetToDirectory(
+                    dependencyId, task: null, prereleaseTag: "experimental");
+                Assert.AreEqual("1.1.0-experimental", experimental.Version);
             }
             finally
             {
@@ -111,6 +174,7 @@ namespace Tempo.Tests
             CollectionAssert.Contains(requests, "index.json");
             CollectionAssert.Contains(requests, registrationPath);
             CollectionAssert.Contains(requests, packagePath);
+            CollectionAssert.Contains(requests, dependencyPath);
         }
 
         [DataTestMethod]

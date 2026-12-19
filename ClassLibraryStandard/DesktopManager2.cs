@@ -583,23 +583,28 @@ namespace Tempo
                     return new PackageLocationAndVersion();
                 }
 
-                // Get the highest version from the filtered list
-                NuGetVersion highestVersion = null;
+                // Dependencies use NuGet's best match (normally the lowest satisfying version).
+                // For example, this prefers an available WinAppSDK 2.7.1-experimental dependency
+                // over a newer 2.7.2 stable build, preserving the intended experimental APIs.
+                // Unconstrained API scopes still select the latest version in their channel.
+                NuGetVersion selectedVersion = null;
                 if (versions != null)
                 {
-                    highestVersion = versions.Max();
+                    selectedVersion = versionRange == null
+                        ? versions.Max()
+                        : versionRange.FindBestMatch(versions);
                 }
 
-                if (highestVersion == null)
+                if (selectedVersion == null)
                 {
-                    DebugLog.Append($"Couldn't find last version of {packageName}");
+                    DebugLog.Append($"Couldn't find a matching version of {packageName}");
                     return new PackageLocationAndVersion();
                 }
-                DebugLog.Append($"{packageName} version is {highestVersion.OriginalVersion}");
+                DebugLog.Append($"{packageName} version is {selectedVersion.OriginalVersion}");
 
                 // Calculate the full path to where the nupkg will be downloaded
                 // Something like {PackageCachePath}\WindowsAppSdk\1.7.0.0
-                var packagePath = $@"{PackagesCachePath}\{packageName}\{highestVersion.OriginalVersion}";
+                var packagePath = $@"{PackagesCachePath}\{packageName}\{selectedVersion.OriginalVersion}";
                 nupkgFilename = $@"{packagePath}\{packageName}.nupkg";
 
                 // Create the directory if necessary, and early out if the package is already there
@@ -610,7 +615,7 @@ namespace Tempo
                         return new PackageLocationAndVersion()
                         {
                             PrimaryPath = nupkgFilename,
-                            Version = highestVersion.OriginalVersion
+                            Version = selectedVersion.OriginalVersion
                         };
                     }
                 }
@@ -625,15 +630,15 @@ namespace Tempo
                 using (var fileStream = File.Create(nupkgFilename))
                 {
                     if (!await packageResource.CopyNupkgToStreamAsync(
-                        packageName, highestVersion, fileStream, cache, logger, cancellationToken))
+                        packageName, selectedVersion, fileStream, cache, logger, cancellationToken))
                     {
-                        throw new InvalidDataException($"Couldn't download {packageName} {highestVersion} from the configured NuGet feed.");
+                        throw new InvalidDataException($"Couldn't download {packageName} {selectedVersion} from the configured NuGet feed.");
                     }
                 }
 
                 DebugLog.Append($"Downloaded {nupkgFilename}");
 
-                return new PackageLocationAndVersion() { PrimaryPath = nupkgFilename, Version = highestVersion.OriginalVersion };
+                return new PackageLocationAndVersion() { PrimaryPath = nupkgFilename, Version = selectedVersion.OriginalVersion };
             }
             catch (Exception e)
             {
@@ -984,16 +989,16 @@ namespace Tempo
                     // Download the dependency package (synchronously)
                     downloadTask = DesktopManager2.DownloadLatestPackageFromNugetToDirectory(dep.id, task, prereleaseTag: null, dep.versionRange);
                     downloadTask.GetAwaiter().GetResult();
-                    packageLocationAndVersion = downloadTask.Result;
-                    Debug.Assert(packageLocationAndVersion != null);
+                    var dependencyLocationAndVersion = downloadTask.Result;
+                    Debug.Assert(dependencyLocationAndVersion != null);
 
-                    if (string.IsNullOrEmpty(packageLocationAndVersion.PrimaryPath))
+                    if (string.IsNullOrEmpty(dependencyLocationAndVersion.PrimaryPath))
                     {
                         // The user probably canceled the operation
                         return null;
                     }
 
-                    packageFileNames.Add(packageLocationAndVersion.PrimaryPath);
+                    packageFileNames.Add(dependencyLocationAndVersion.PrimaryPath);
                 }
 
                 // [out]
