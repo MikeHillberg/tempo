@@ -18,6 +18,8 @@ public sealed partial class NugetErrorDialog : ContentDialog
             SwitchingToSystem = switchingToSystem,
             XamlRoot = App.HomePage.XamlRoot
         };
+
+        DebugLog.Append("Showing nuget error dialog");
         _ = _openDialog.ShowAsync();
     }
 

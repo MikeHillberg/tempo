@@ -13,7 +13,7 @@ namespace Tempo
 
         override public string Name => WinAppTypeSet.StaticName;
 
-        protected override string LoadingMessage => "Checking nuget.org for latest WinAppSDK package ...";
+        protected override string LoadingMessage => "Checking nuget feed for latest WinAppSDK package ...";
 
         protected override TypeSetLoader GetTypeSetLoader()
         {

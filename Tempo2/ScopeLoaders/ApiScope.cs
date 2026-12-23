@@ -1,4 +1,5 @@
 ﻿using CommonLibrary;
+using Microsoft.UI.Xaml.Controls;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -16,7 +17,7 @@ namespace Tempo
     /// </summary>
     abstract public class ApiScopeLoader : INotifyPropertyChanged
     {
-        bool _isCanceled = false;
+        bool _isLoadingDialogCanceled = false;
 
         ManualResetEvent _loadCompletedEvent = null;
         ManualResetEvent _loadingThreadEvent = null;
@@ -89,7 +90,7 @@ namespace Tempo
                 cts = _preloadCts;
                 preloadTask = _preloadTask;
 
-                if(preloadTask != null)
+                if (preloadTask != null)
                 {
                     cts?.Cancel();
                     cts?.Dispose();
@@ -232,27 +233,23 @@ namespace Tempo
                 {
                     DebugLog.Append(ex, $"Unable to access the NuGet feed while preloading {loader.Name}");
 
-                    Manager.PostToUIThread(() => loader.HadLoadError = true);
-
-                    if (ex is NuGetAccessException)
+                    Manager.PostToUIThread(() =>
                     {
+                        loader.HadLoadError = true;
 
-                        App.ReportNuGetAccessErrorAsync(loader);
-                    }
-
+                        // Don't show loader error; it will show for the search page, or for the home page for the current selection
+                        //if (ex is NuGetAccessException)
+                        //{
+                        //    App.ReportNuGetAccessErrorAsync(loader);
+                        //}
+                    });
                 }
             }
 
             DebugLog.Append("ApiScopeLoader Preload complete");
         }
 
-        static Task _nugetAccessDialogTask;
-
-
-
-
-
-
+        //static Task _nugetAccessDialogTask;
 
         protected void Preload1()
         {
@@ -349,7 +346,7 @@ namespace Tempo
             ClearTypeSet();
             _loadCompletedEvent = null;
             _loadingThreadEvent = null;
-            _isCanceled = true;
+            _isLoadingDialogCanceled = true;
 
             // No throw risk; returns false if not found
             ScopeLoaders.Remove(this);
@@ -474,7 +471,7 @@ namespace Tempo
             var loadCompletedEvent = _loadCompletedEvent;
 
             // This will be set true if the user cancels the Loading dialog
-            _isCanceled = false;
+            _isLoadingDialogCanceled = false;
             Exception loadException = null;
 
             // Fork the load action
@@ -482,6 +479,9 @@ namespace Tempo
             {
                 try
                 {
+                    // Clear, then set on exception
+                    HadLoadError = false;
+
                     var typeSet = DoOffThreadLoad();
                     Debug.Assert(GetTypeSet() == null);
 
@@ -495,7 +495,6 @@ namespace Tempo
                 {
                     DebugLog.Append(ex, $"Unable to load {Name}");
                     loadException = ex;
-                    _isCanceled = true;
                     HadLoadError = true;
                 }
 
@@ -518,40 +517,44 @@ namespace Tempo
                 DebugLog.Append("Load aborted because another load started");
                 return;
             }
-            else if (_isCanceled)
+
+            if (_isLoadingDialogCanceled)
             {
+                // The "loading ..." dialog was canceled by the user
                 DebugLog.Append($"Load was canceled ({Name})");
 
-                // The "loading ..." dialog was canceled by the user
-                if (loadException == null)
+                // Not showing a "canceled" UI anymore; the user already knows that they clicked the cancel button
+                //OnCanceled();
+            }
+            else
+            {
+                if (HadLoadError)
                 {
-                    OnCanceled();
-                }
-                else
-                {
-                    // Finish the loading dialog before opening another ContentDialog.
-                    _loadingDialog?.Hide();
+                    // The load failed
+                    DebugLog.Append("Cleaning up after load error");
+
+                    if (loadCompletedEvent != _loadCompletedEvent)
+                    {
+                        // Another load started after this failed one
+                        DebugLog.Append("Another load started after this failed load");
+                        return;
+                    }
+
+                    // Finish the loading dialog (from EnsureLoaded) before opening another ContentDialog.
+                    CloseLoadingDialog();
                     if (_loadingDialogTask != null)
                     {
                         await _loadingDialogTask;
                     }
 
-                    if (loadCompletedEvent != _loadCompletedEvent)
-                    {
-                        return;
-                    }
-
+                    // Try to show an error dialog
                     App.ReportNuGetAccessErrorAsync(this);
-
-                    App.Instance.IsWinPlatformScope = true;
-                    App.GoHome();
                 }
-            }
-            else
-            {
-                // Completed successfully
-
-                DebugLog.Append($"Load completed ({Name})");
+                else
+                {
+                    // Completed successfully
+                    DebugLog.Append($"Load succeeded ({Name})");
+                }
 
                 // Make this type set current if it's still the type set we
                 // want after this async delay
@@ -586,6 +589,17 @@ namespace Tempo
             _loadCompletedEvent = null;
 
             return;
+        }
+
+        public void CloseLoadingDialog()
+        {
+            Debug.Assert(Manager.IsMainThread == true);
+
+            if(_loadingDialog != null)
+            {
+                _loadingDialog.Hide();
+                _loadingDialog = null;
+            }
         }
 
         private bool _hadLoadError = false;
@@ -675,25 +689,25 @@ namespace Tempo
                 };
 
                 DebugLog.Append($"Showing loading dialog: {loadingMessage}");
+
+                // Get as a Task so that we can await it
                 _loadingDialogTask = _loadingDialog.ShowAsync().AsTask();
-                _loadingDialog.CloseButtonText = "Cancel";
 
                 // Convert the load-completed event to a task (must be a better way to do this?)
                 var loadCompletedEventTask = Task.Run(() => loadCompletedEvent.WaitOne());
 
                 // Wait for either the load to complete, or the dialog to be canceled by the user
                 await Task.WhenAny(new Task[] { loadCompletedEventTask, _loadingDialogTask });
-                _loadingDialog.Hide();
+                bool isCanceled = _loadingDialog?.IsCanceled == true;
+                CloseLoadingDialog();
 
                 DebugLog.Append($"Done with loading dialog {loadingMessage}");
 
-                if (GetTypeSet() == null)
+                if(isCanceled)
                 {
                     DebugLog.Append($"EnsureLoaded canceled ({Name})");
 
-                    // _loadingDialogTask signaled, meaning that the dialog was canceled
-                    _isCanceled = true;
-
+                    _isLoadingDialogCanceled = true;
                     return false;
                 }
 
@@ -701,11 +715,7 @@ namespace Tempo
             }
             catch (Exception ex)
             {
-                if (_loadingDialog != null)
-                {
-                    _loadingDialog.Hide();
-                    _loadingDialog = null;
-                }
+                CloseLoadingDialog();
 
                 DebugLog.Append(ex, $"Exception in EnsureLoadedAsync");
                 Debug.Assert(false);

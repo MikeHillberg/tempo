@@ -344,6 +344,13 @@ namespace Tempo
         {
             Debug.Assert(Manager.Settings.AreAllMembersDefault());
 
+            var dispatcherQueue = Window.DispatcherQueue;
+            if(dispatcherQueue == null)
+            {
+                // Happens when we're shutting down
+                return;
+            }
+
             // Give the Net Standard library a way to post to the UI thread using a DispatcherQueue
             Manager.MainThread = Thread.CurrentThread;
             Manager.PostToUIThread = (action) => Window.DispatcherQueue.TryEnqueue(() => action());
@@ -1781,7 +1788,6 @@ namespace Tempo
 
         static ApiScopeLoader WinPlatformScopeLoader = null;
 
-
         /// <summary>
         /// Ensure that the current API scope is done loading.
         /// Returns false if canceled
@@ -1795,42 +1801,38 @@ namespace Tempo
                 await BaselineApiScopeLoader.EnsureLoadedAsync();
             }
 
-            if (_isWinAppScope)
-            {
-                // Returns false if the user cancels the load
-                return await WinAppScopeLoader.EnsureLoadedAsync();
-            }
-            else if (_isWebView2Scope)
-            {
-                // Returns false if the user cancels the load
-                return await WebView2ScopeLoader.EnsureLoadedAsync();
-            }
-            else if (_isCustomApiScope)
-            {
-                return await CustomApiScopeLoader.EnsureLoadedAsync();
-            }
-            else if (_isWin32Scope)
-            {
-                return await Win32ScopeLoader.EnsureLoadedAsync();
-            }
-            else if (_isDotNetScope)
-            {
-                return await _dotNetScopeLoader.EnsureLoadedAsync();
-            }
-            else if (_isDotNetWindowsScope)
-            {
-                return await _dotNetWindowsScopeLoader.EnsureLoadedAsync();
-            }
-            else
-            {
-                Debug.Assert(_isWinPlatformScope);
-                return await WinPlatformScopeLoader.EnsureLoadedAsync();
-            }
+            var loader = GetCurrentApiScopeLoader();
+            return await loader.EnsureLoadedAsync();
+
         }
 
+        static public ApiScopeLoader GetCurrentApiScopeLoader()
+        {
+            switch (true)
+            {
+                case true when _isWinAppScope:
+                    return WinAppScopeLoader;
 
+                case true when _isWebView2Scope:
+                    return WebView2ScopeLoader;
 
+                case true when _isCustomApiScope:
+                    return CustomApiScopeLoader;
 
+                case true when _isWin32Scope:
+                    return Win32ScopeLoader;
+
+                case true when _isDotNetScope:
+                    return _dotNetScopeLoader;
+
+                case true when _isDotNetWindowsScope:
+                    return _dotNetWindowsScopeLoader;
+
+                default:
+                    Debug.Assert(_isWinPlatformScope);
+                    return WinPlatformScopeLoader;
+            }
+        }
 
 
         //TextReader GetAppTextResource(string name)
@@ -2775,7 +2777,7 @@ namespace Tempo
         /// <summary>
         /// Is the user looking at the search results page?
         /// </summary>
-        static  public bool CurrentIsSearchResultsPage
+        static public bool CurrentIsSearchResultsPage
         {
             get
             {
@@ -2818,15 +2820,14 @@ namespace Tempo
 
             // Copy the custom URI down into the layer where the loader can see it.
             // Either push down the custom URI (if enabled) or "nuget.org"
-            if (DesktopManager2.TryGetNuGetFeedUri(NuGetSourceUriString, out var feedUri))
+            if (UseCustomNuGetSourceUri 
+                && DesktopManager2.TryGetNuGetFeedUri(NuGetSourceUriString, out var feedUri))
             {
                 DesktopManager2.NuGetFeedUri = feedUri;
             }
             else
             {
-                DebugLog.Append("Invalid saved NuGet source URI. Using nuget.org until the setting is corrected.");
                 DesktopManager2.NuGetFeedUri = DesktopManager2.DefaultNuGetFeedUri;
-                UseCustomNuGetSourceUri = false;
             }
         }
 
@@ -2882,25 +2883,30 @@ namespace Tempo
         static public async void ReportNuGetAccessErrorAsync(ApiScopeLoader loader)
         {
             // Forward to the UI thread if not already there
-            if(Manager.IsMainThread == false)
+            if (Manager.IsMainThread == false)
             {
                 Manager.PostToUIThread(() => ReportNuGetAccessErrorAsync(loader));
+                return;
             }
 
             // If the error is coming from a background loader then don't show a dialog yet;
             // wait and see if they try to use it
-            if(loader?.IsSelected != true)
+            if (loader?.IsSelected != true)
             {
                 return;
             }
 
             // Only show the dialog on the home page or search results page
-            if(!App.CurrentIsHomePage && !App.CurrentIsSearchResultsPage)
+            if (!App.CurrentIsHomePage && !App.CurrentIsSearchResultsPage)
             {
                 return;
             }
 
+            // Ensure that the "loading" dialog is down before the load error dialog goes up
+            loader.CloseLoadingDialog();
+
             // Show the error dialog
+            DebugLog.Append("Showing load error dialog");
             NugetErrorDialog.Show(switchingToSystem: true);
         }
 

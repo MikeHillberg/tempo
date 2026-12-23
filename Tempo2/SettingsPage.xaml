@@ -55,7 +55,7 @@
                         <!-- Radio button: use standard nuget.org -->
                         <RadioButton Content="nuget.org"
                                      GroupName="NuGetSource"
-                                     IsChecked="True"/>
+                                     IsChecked="{x:Bind local:Utils.Not(UseCustomNugetFeed), Mode=OneWay}"/>
 
                         <!-- Radio button: use custom nuget source URI -->
                         <StackPanel>
@@ -70,7 +70,7 @@
                                     <TextBox x:Name="_nugetSourceUri"
                                              PlaceholderText="Example: https://proxy.example/nuget/v3/index.json"
                                              IsSpellCheckEnabled="False"
-                                             Text="{x:Bind NuGetSourceUri, Mode=TwoWay}"
+                                             Text="{x:Bind NuGetSourceUri, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                              TextChanged="_nugetSourceUri_TextChanged"/>
 
                                     <InfoBar IsClosable="False"

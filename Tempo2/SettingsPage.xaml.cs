@@ -91,7 +91,21 @@ public sealed partial class SettingsPage : MySerializableControl
     }
     public static readonly DependencyProperty NuGetSourceUriProperty =
         DependencyProperty.Register(nameof(NuGetSourceUri), typeof(string), typeof(SettingsPage),
-            new PropertyMetadata(string.Empty));
+            new PropertyMetadata(string.Empty, (d, e) => ((SettingsPage)d).NuGetSourceUriChanged()));
+   
+    void NuGetSourceUriChanged()
+    {
+        if(!IsLoaded)
+        {
+            return;
+        }
+
+        // Validate the value and show an error message if necessary
+        ValidateCustomUri();
+
+        SaveProperties();
+    }
+
 
     public bool IsErrorState
     {
@@ -165,9 +179,9 @@ public sealed partial class SettingsPage : MySerializableControl
     /// </summary>
     private void _nugetSourceUri_TextChanged(object sender, TextChangedEventArgs e)
     {
-        // Validate the value and show an error message if necessary
-        ValidateCustomUri();
+        //// Validate the value and show an error message if necessary
+        //ValidateCustomUri();
 
-        SaveProperties();
+        //SaveProperties();
     }
 }

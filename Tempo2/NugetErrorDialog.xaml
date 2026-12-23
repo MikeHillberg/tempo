@@ -24,9 +24,5 @@
             <Hyperlink Click="Hyperlink_Click">Settings</Hyperlink>
         </TextBlock>
 
-        <TextBlock>
-            Switching to this device's Windows Platform APIs
-        </TextBlock>
-
     </StackPanel>
 </ContentDialog>

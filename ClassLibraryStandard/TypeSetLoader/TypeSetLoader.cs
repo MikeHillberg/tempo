@@ -468,7 +468,7 @@ namespace Tempo
         void RemoveOldCaches()
         {
             // If we found any old directories, delete them
-            if (_oldCachePaths != null)
+            if (_oldCachePaths.Count != 0)
             {
                 // No point bringing down the app if there's a bug
                 try
@@ -516,7 +516,7 @@ namespace Tempo
                     DebugLog.Append(e, $"Failed deleting old cache directories");
                 }
 
-                _oldCachePaths = null;
+                _oldCachePaths.Clear();
             }
 
         }
