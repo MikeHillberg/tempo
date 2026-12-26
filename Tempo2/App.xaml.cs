@@ -229,6 +229,10 @@ namespace Tempo
                 Process.Start(startInfo);
                 Environment.Exit(0);
             }
+            else
+            {
+                DebugLog.Append($"TEMPO_RELAUNCHED env var is set, so not re-launching.");
+            }
         }
 
 
@@ -699,6 +703,11 @@ namespace Tempo
         // Process the activation args we get when activated by app redirection
         internal void ProcessActivationArgs(AppActivationArguments args = null)
         {
+            //while(!Debugger.IsAttached)
+            //{
+            //    Thread.Sleep(1000);
+            //}
+
             if (!ProcessActivationArgsWorker(args))
             {
                 ProcessCommandLine();
@@ -708,7 +717,7 @@ namespace Tempo
 
         /// <summary>
         /// Process the activation arguments (different than command line).
-        /// This must be called on the tHread of the args.
+        /// This must be called on the thread of the args.
         /// Returns true if something was processed.
         /// </summary>
         bool ProcessActivationArgsWorker(AppActivationArguments activationArgs = null)
@@ -719,10 +728,11 @@ namespace Tempo
                 activationArgs = AppInstance.GetCurrent().GetActivatedEventArgs();
             }
 
+            DebugLog.Append($"Activation kind: {activationArgs.Kind}");
+
             // If launched with "tempo:Button", search for "Button"
             if (activationArgs.Kind == ExtendedActivationKind.Protocol)
             {
-
                 var uri = (activationArgs.Data as IProtocolActivatedEventArgs).Uri;
                 DebugLog.Append($"protocol launch: {uri}");
 
@@ -740,7 +750,11 @@ namespace Tempo
                     // In the search results, what should be selected
                     InitialSelection = queryParams.Get("selection");
 
-                    if (scope != null)
+                    if(scope == null)
+                    {
+                        DebugLog.Append("Scope not set in URL");
+                    }
+                    else
                     {
                         // Set the ApiScope to the requested value. We'll set _initialScopeSet
                         // so that we don't overwrite this with what we saved on the last run
@@ -1161,6 +1175,8 @@ namespace Tempo
 
             if (settings.Values.TryGetValue(_currentScopeSettingName, out var scope))
             {
+                DebugLog.Append($"Settings ApiScope: {scope}");
+
                 // Windows platform is the default unless something else is set
 
                 switch (scope as string)
@@ -2488,6 +2504,7 @@ namespace Tempo
             var settings = Manager.Settings.ToJson();
             settings = $"settings={System.Net.WebUtility.UrlEncode(settings)}";
 
+            DebugLog.Append($"Launching new window with search={encodedSearchText}, currentItemString={currentItemString}, and settings");
             var uri = new Uri($"tempo:{encodedSearchText}?{currentItemString}&{settings}");
             _ = Launcher.LaunchUriAsync(uri);
         }
@@ -2820,9 +2837,12 @@ namespace Tempo
 
             // Copy the custom URI down into the layer where the loader can see it.
             // Either push down the custom URI (if enabled) or "nuget.org"
-            if (UseCustomNuGetSourceUri 
-                && DesktopManager2.TryGetNuGetFeedUri(NuGetSourceUriString, out var feedUri))
+            if (UseCustomNuGetSourceUri)
             {
+                if(!DesktopManager2.TryGetNuGetFeedUri(NuGetSourceUriString, out var feedUri))
+                {
+                    DebugLog.Append("Invalid URI loaded for nuget feed: " + NuGetSourceUriString);
+                }
                 DesktopManager2.NuGetFeedUri = feedUri;
             }
             else

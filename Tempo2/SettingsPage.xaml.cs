@@ -27,6 +27,9 @@ public sealed partial class SettingsPage : MySerializableControl
 
         // Set the text on the Back button, e.g. "Back to Home Page"
         NavigateBackText = $"Back to {App.PageTitleOf(previousPage.SourcePageType)}";
+
+        // If the URI is invalid, turn on the error message
+        ValidateCustomUri();
     }
 
     /// <summary>

@@ -39,7 +39,7 @@ namespace Tempo
             feedUri = DefaultNuGetFeedUri;
             var valid = true;
 
-            if(!string.IsNullOrWhiteSpace(proxyUri))
+            if (!string.IsNullOrWhiteSpace(proxyUri))
             {
                 valid = Uri.TryCreate(proxyUri.Trim(), UriKind.Absolute, out feedUri);
             }
@@ -529,10 +529,10 @@ namespace Tempo
 
 
         public class PackageLocationAndVersion
-    {
-        // For Nuget, this is the location of the first package, not the dependency packages
-        public string PrimaryPath;
-        public string Version;
+        {
+            // For Nuget, this is the location of the first package, not the dependency packages
+            public string PrimaryPath;
+            public string Version;
         }
 
         // Download the latest version of a package, returning it's location as a directory name
@@ -553,7 +553,7 @@ namespace Tempo
                 // Get package metadata, filtering out unlisted versions
                 SourceCacheContext cache = new SourceCacheContext();
                 SourceRepository repository = Repository.Factory.GetCoreV3(NuGetFeedUri.AbsoluteUri);
-                
+
                 PackageMetadataResource metadataResource = await repository.GetResourceAsync<PackageMetadataResource>();
 
                 IEnumerable<IPackageSearchMetadata> packages = await metadataResource.GetMetadataAsync(
@@ -713,46 +713,49 @@ namespace Tempo
 
                 bool isWinmd = false;
 
-                foreach (var filename in typeSetFileNames)
+                if (typeSetFileNames != null)
                 {
-                    if (task != null && task.IsCanceled)
+                    foreach (var filename in typeSetFileNames)
                     {
-                        DebugLog.Append($"Load canceled for {typeSet.Name}");
-                        return;
-                    }
-
-                    if (File.Exists(filename))
-                    {
-                        if (filename.EndsWith(".nupkg"))
+                        if (task != null && task.IsCanceled)
                         {
-                            DesktopManager2.LoadFromNupkg(filename, typeSet, loadContext, out var hasWinmd);
-                            isWinmd |= hasWinmd;
+                            DebugLog.Append($"Load canceled for {typeSet.Name}");
+                            return;
                         }
-                        else
-                        {
-                            // Either a .DLL or a .WinMD
 
-                            resolver.DirectoryName = System.IO.Path.GetDirectoryName(filename);
-                            DebugLog.Append($"Loading '{filename}'");
-                            var assembly = loadContext.LoadAssemblyFromPath(filename);
-                            if (assembly == null)
+                        if (File.Exists(filename))
+                        {
+                            if (filename.EndsWith(".nupkg"))
                             {
-                                DebugLog.Append($"Not a metadata file: {filename}");
+                                DesktopManager2.LoadFromNupkg(filename, typeSet, loadContext, out var hasWinmd);
+                                isWinmd |= hasWinmd;
                             }
                             else
                             {
-                                typeSet.AssemblyLocations.Add(new AssemblyLocation(filename));
-                            }
+                                // Either a .DLL or a .WinMD
 
-                            if (filename.ToLower().EndsWith(".winmd"))
-                            {
-                                isWinmd = true;
+                                resolver.DirectoryName = System.IO.Path.GetDirectoryName(filename);
+                                DebugLog.Append($"Loading '{filename}'");
+                                var assembly = loadContext.LoadAssemblyFromPath(filename);
+                                if (assembly == null)
+                                {
+                                    DebugLog.Append($"Not a metadata file: {filename}");
+                                }
+                                else
+                                {
+                                    typeSet.AssemblyLocations.Add(new AssemblyLocation(filename));
+                                }
+
+                                if (filename.ToLower().EndsWith(".winmd"))
+                                {
+                                    isWinmd = true;
+                                }
                             }
                         }
-                    }
-                    else
-                    {
-                        DebugLog.Append("Couldn't find custom file " + filename);
+                        else
+                        {
+                            DebugLog.Append("Couldn't find custom file " + filename);
+                        }
                     }
                 }
 
@@ -1236,16 +1239,16 @@ namespace Tempo
     }
 
     public enum WinAppSDKChannel
-{
-    Stable,
-    Preview,
-    Experimental
-}
+    {
+        Stable,
+        Preview,
+        Experimental
+    }
 
-public enum WebView2Channel
-{
-    Stable,
-    Preview
-}
+    public enum WebView2Channel
+    {
+        Stable,
+        Preview
+    }
 
 }
