@@ -1,16 +1,9 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
 using System.IO.Compression;
 using System.Net;
-using System.Net.Http;
 using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tempo;
 
 namespace Tempo.Tests
 {
@@ -120,7 +113,7 @@ namespace Tempo.Tests
         public void EmptyProxyUsesNuGetOrg(string? proxyUri)
         {
             Assert.IsTrue(DesktopManager2.TryGetNuGetFeedUri(proxyUri, out var feedUri));
-            Assert.AreEqual(DesktopManager2.DefaultNuGetFeedUrl, feedUri.AbsoluteUri);
+            Assert.AreEqual(DesktopManager2.DefaultNuGetFeedUri.AbsoluteUri, feedUri.AbsoluteUri);
         }
 
         [DataTestMethod]

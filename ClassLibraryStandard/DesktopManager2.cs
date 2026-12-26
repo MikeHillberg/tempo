@@ -28,13 +28,23 @@ namespace Tempo
         // Location where it's OK to write files (package cache)
         static public string PackagesCachePath = null;
 
-        public const string DefaultNuGetFeedUrl = "https://api.nuget.org/v3/index.json";
-        public static Uri NuGetFeedUri { get; set; } = new Uri(DefaultNuGetFeedUrl);
+        static public Uri DefaultNuGetFeedUri = new Uri("https://api.nuget.org/v3/index.json");
+        public static Uri NuGetFeedUri { get; set; } = DefaultNuGetFeedUri;
 
+        /// <summary>
+        /// Convert the input string to a URI, or return the default NuGet feed if input string not specified
+        /// </summary>
         public static bool TryGetNuGetFeedUri(string proxyUri, out Uri feedUri)
         {
-            var value = string.IsNullOrWhiteSpace(proxyUri) ? DefaultNuGetFeedUrl : proxyUri.Trim();
-            return Uri.TryCreate(value, UriKind.Absolute, out feedUri)
+            feedUri = DefaultNuGetFeedUri;
+            var valid = true;
+
+            if(!string.IsNullOrWhiteSpace(proxyUri))
+            {
+                valid = Uri.TryCreate(proxyUri.Trim(), UriKind.Absolute, out feedUri);
+            }
+
+            return valid
                 && (feedUri.Scheme == Uri.UriSchemeHttps || feedUri.Scheme == Uri.UriSchemeHttp)
                 && string.IsNullOrEmpty(feedUri.UserInfo)
                 && string.IsNullOrEmpty(feedUri.Fragment);
@@ -519,10 +529,10 @@ namespace Tempo
 
 
         public class PackageLocationAndVersion
-        {
-            // For Nuget, this is the location of the first package, not the dependency packages
-            public string PrimaryPath;
-            public string Version;
+    {
+        // For Nuget, this is the location of the first package, not the dependency packages
+        public string PrimaryPath;
+        public string Version;
         }
 
         // Download the latest version of a package, returning it's location as a directory name
@@ -942,23 +952,19 @@ namespace Tempo
             {
                 // Download the nupkg from nuget.org (or use the cached copy)
                 downloadTask = DesktopManager2.DownloadLatestPackageFromNugetToDirectory(
-                    packageName, 
-                    task, 
+                    packageName,
+                    task,
                     prereleaseTag,
                     versionRange);
                 downloadTask.GetAwaiter().GetResult();
             }
-            catch (NuGetAccessException)
-            {
-                throw;
-            }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 DebugLog.Append($"Failed to download {packageName}");
                 DebugLog.Append(ex);
 
-                // bugbug: show an error dialog somehow
-                return null;
+                // Caller shows an error dialog
+                throw;
             }
 
             var packageLocationAndVersion = downloadTask.Result;
@@ -1230,16 +1236,16 @@ namespace Tempo
     }
 
     public enum WinAppSDKChannel
-    {
-        Stable,
-        Preview,
-        Experimental
-    }
+{
+    Stable,
+    Preview,
+    Experimental
+}
 
-    public enum WebView2Channel
-    {
-        Stable,
-        Preview
-    }
+public enum WebView2Channel
+{
+    Stable,
+    Preview
+}
 
 }

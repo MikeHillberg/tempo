@@ -50,10 +50,10 @@ namespace Tempo
 
             // Initialize all the scope loaders. This doesn't cause anything to load yet
             // (Must be done after App.Instance has been set)
-            _winPlatformScopeLoader = new WinPlatScopeLoader();
-            _winAppScopeLoader = new WinAppScopeLoader();
-            _webView2ScopeLoader = new WebView2ScopeLoader();
-            _win32ScopeLoader = new Win32ScopeLoader();
+            WinPlatformScopeLoader = new WinPlatScopeLoader();
+            WinAppScopeLoader = new WinAppScopeLoader();
+            WebView2ScopeLoader = new WebView2ScopeLoader();
+            Win32ScopeLoader = new Win32ScopeLoader();
             _dotNetScopeLoader = new DotNetScopeLoader();
             _dotNetWindowsScopeLoader = new DotNetWindowsScopeLoader();
             CustomApiScopeLoader = new CustomScopeLoader();
@@ -144,6 +144,12 @@ namespace Tempo
             Window = new MainWindow();
             Window.Title = "Tempo API Viewer";
 
+            Window.Closed += (s, e) =>
+            {
+                HelpPage.Close();
+                DebugLogViewer.Close();
+            };
+
             RootFrame = Window.Content as RootFrame;
             if (RootFrame == null)
             {
@@ -199,6 +205,12 @@ namespace Tempo
             // we're using detached consoleAllocationPolicy.
             // So to unblock the calling console, the only option is to re-launch.
             // Pass an env variable so we don't go into an infinite loop
+
+            // Don't re-launch when debugging though
+            if (Debugger.IsAttached)
+            {
+                return;
+            }
 
             var relaunchEnvVar = "TEMPO_RELAUNCHED";
             if (Environment.GetEnvironmentVariable(relaunchEnvVar) == null)
@@ -331,6 +343,13 @@ namespace Tempo
         protected void FinishLaunch()
         {
             Debug.Assert(Manager.Settings.AreAllMembersDefault());
+
+            var dispatcherQueue = Window.DispatcherQueue;
+            if(dispatcherQueue == null)
+            {
+                // Happens when we're shutting down
+                return;
+            }
 
             // Give the Net Standard library a way to post to the UI thread using a DispatcherQueue
             Manager.MainThread = Thread.CurrentThread;
@@ -1043,7 +1062,7 @@ namespace Tempo
                 if (value)
                 {
                     // bugbug: optimize this so that if it's already started, don't start again?
-                    _winPlatformScopeLoader.StartMakeCurrent();
+                    WinPlatformScopeLoader.StartMakeCurrent();
                 }
 
                 RaisePropertyChange();
@@ -1199,15 +1218,15 @@ namespace Tempo
         {
             if (_isWinPlatformScope)
             {
-                _winPlatformScopeLoader.StartMakeCurrent();
+                WinPlatformScopeLoader.StartMakeCurrent();
             }
             else if (_isWinAppScope)
             {
-                _winAppScopeLoader.StartMakeCurrent();
+                WinAppScopeLoader.StartMakeCurrent();
             }
             else if (_isWin32Scope)
             {
-                _win32ScopeLoader.StartMakeCurrent();
+                Win32ScopeLoader.StartMakeCurrent();
             }
             else
             {
@@ -1221,7 +1240,7 @@ namespace Tempo
             }
         }
 
-        static WinAppScopeLoader _winAppScopeLoader = null;
+        static public WinAppScopeLoader WinAppScopeLoader = null;
 
         /// <summary>
         /// Call StartLoadWinPlatformScope if necessary and get Manager.WindowsTypeSet set
@@ -1315,7 +1334,7 @@ namespace Tempo
 
                 if (value)
                 {
-                    _winAppScopeLoader.StartMakeCurrent();
+                    WinAppScopeLoader.StartMakeCurrent();
                 }
 
                 RaisePropertyChange();
@@ -1340,7 +1359,7 @@ namespace Tempo
 
                 if (value)
                 {
-                    _webView2ScopeLoader.StartMakeCurrent();
+                    WebView2ScopeLoader.StartMakeCurrent();
                 }
 
                 RaisePropertyChange();
@@ -1348,7 +1367,7 @@ namespace Tempo
             }
         }
         static bool _isWebView2Scope = false;
-        static WebView2ScopeLoader _webView2ScopeLoader = null;
+        static internal WebView2ScopeLoader WebView2ScopeLoader = null;
 
 
         // IsWin32Scope means show the Win32 metadata project
@@ -1368,14 +1387,14 @@ namespace Tempo
 
                 if (value)
                 {
-                    _win32ScopeLoader.StartMakeCurrent();
+                    Win32ScopeLoader.StartMakeCurrent();
                 }
 
                 RaisePropertyChange();
                 RaisePropertyChange(nameof(ApiScopeName));
             }
         }
-        static Win32ScopeLoader _win32ScopeLoader = null;
+        static internal Win32ScopeLoader Win32ScopeLoader = null;
 
 
         public bool IsDotNetScope
@@ -1767,8 +1786,7 @@ namespace Tempo
         const int _maxSettingsValues = 10;
         const int _maxSettingsValueSize = 4000;
 
-        static ApiScopeLoader _winPlatformScopeLoader = null;
-
+        static ApiScopeLoader WinPlatformScopeLoader = null;
 
         /// <summary>
         /// Ensure that the current API scope is done loading.
@@ -1783,42 +1801,38 @@ namespace Tempo
                 await BaselineApiScopeLoader.EnsureLoadedAsync();
             }
 
-            if (_isWinAppScope)
-            {
-                // Returns false if the user cancels the load
-                return await _winAppScopeLoader.EnsureLoadedAsync();
-            }
-            else if (_isWebView2Scope)
-            {
-                // Returns false if the user cancels the load
-                return await _webView2ScopeLoader.EnsureLoadedAsync();
-            }
-            else if (_isCustomApiScope)
-            {
-                return await CustomApiScopeLoader.EnsureLoadedAsync();
-            }
-            else if (_isWin32Scope)
-            {
-                return await _win32ScopeLoader.EnsureLoadedAsync();
-            }
-            else if (_isDotNetScope)
-            {
-                return await _dotNetScopeLoader.EnsureLoadedAsync();
-            }
-            else if (_isDotNetWindowsScope)
-            {
-                return await _dotNetWindowsScopeLoader.EnsureLoadedAsync();
-            }
-            else
-            {
-                Debug.Assert(_isWinPlatformScope);
-                return await _winPlatformScopeLoader.EnsureLoadedAsync();
-            }
+            var loader = GetCurrentApiScopeLoader();
+            return await loader.EnsureLoadedAsync();
+
         }
 
+        static public ApiScopeLoader GetCurrentApiScopeLoader()
+        {
+            switch (true)
+            {
+                case true when _isWinAppScope:
+                    return WinAppScopeLoader;
 
+                case true when _isWebView2Scope:
+                    return WebView2ScopeLoader;
 
+                case true when _isCustomApiScope:
+                    return CustomApiScopeLoader;
 
+                case true when _isWin32Scope:
+                    return Win32ScopeLoader;
+
+                case true when _isDotNetScope:
+                    return _dotNetScopeLoader;
+
+                case true when _isDotNetWindowsScope:
+                    return _dotNetWindowsScopeLoader;
+
+                default:
+                    Debug.Assert(_isWinPlatformScope);
+                    return WinPlatformScopeLoader;
+            }
+        }
 
 
         //TextReader GetAppTextResource(string name)
@@ -1858,6 +1872,11 @@ namespace Tempo
         public static void GotoNamespaces(string initial)
         {
             InternalNavigate(typeof(NamespaceView), initial);
+        }
+
+        public static void GotoSettings()
+        {
+            InternalNavigate(typeof(SettingsPage), null);
         }
 
         public static void GotoAssembly(AssemblyViewModel assemblyVM)
@@ -2323,9 +2342,9 @@ namespace Tempo
 
                     // Reload WinAppSDK
                     Manager.WindowsAppTypeSet = null;
-                    _winAppScopeLoader?.Close();
-                    _winAppScopeLoader = new WinAppScopeLoader();
-                    _winAppScopeLoader.StartMakeCurrent();
+                    WinAppScopeLoader?.Close();
+                    WinAppScopeLoader = new WinAppScopeLoader();
+                    WinAppScopeLoader.StartMakeCurrent();
 
                     // Notify the Window to update its title bar
                     ApiScopeLoader.RaiseApiScopeInfoChanged();
@@ -2352,9 +2371,9 @@ namespace Tempo
 
                     // Reload WebView2
                     Manager.WebView2TypeSet = null;
-                    _webView2ScopeLoader?.Close();
-                    _webView2ScopeLoader = new WebView2ScopeLoader();
-                    _webView2ScopeLoader.StartMakeCurrent();
+                    WebView2ScopeLoader?.Close();
+                    WebView2ScopeLoader = new WebView2ScopeLoader();
+                    WebView2ScopeLoader.StartMakeCurrent();
 
                     ApiScopeLoader.RaiseApiScopeInfoChanged();
 
@@ -2478,16 +2497,11 @@ namespace Tempo
         /// </summary>
         internal void ShowHelp()
         {
-            var helpPage = new HelpPage();
+            HelpPage.Show();
 
-            // Use MainWindow because it has the Mica support
-            var window = new MainWindow();
-            helpPage.Loaded += (_, __) => window.SetMicaBackdrop();
 
-            window.Content = helpPage;
-            window.Title = "Tempo Help";
 
-            window.Activate();
+
         }
 
         /// <summary>
@@ -2727,46 +2741,179 @@ namespace Tempo
             }
         }
 
+        /// <summary>
+        /// Get a user-friendly page name
+        /// </summary>
+        static public string PageTitleOf(Type type)
+        {
+            switch (type)
+            {
+                case Type t when t == typeof(HomePage):
+                    return "Home";
+                case Type t when t == typeof(SearchResults):
+                    return "Search Results";
+                default:
+                    return type.Name;
+            }
+        }
+
+
+        /// <summary>
+        /// Is the user looking at HomePage?
+        /// </summary>
+        static public bool CurrentIsHomePage
+        {
+            get
+            {
+                if ((App.Window?.Content as RootFrame)?.Content is not Tempo.HomePage)
+                {
+                    return false;
+                }
+
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// Is the user looking at the search results page?
+        /// </summary>
+        static public bool CurrentIsSearchResultsPage
+        {
+            get
+            {
+                if ((App.Window?.Content as RootFrame)?.Content is not Tempo.SearchResults)
+                {
+                    return false;
+                }
+                return true;
+            }
+        }
+
+
+
         #region NuGet package source settings
 
-        const string _nuGetSourceSettingName = nameof(NuGetSourceUri);
+        const string _nuGetSourceSettingName = nameof(NuGetSourceUriString);
+        public string NuGetSourceUriString { get; private set; } = "";
 
-        public string NuGetSourceUri { get; private set; } = "";
+        const string _useCustomNuGetSourceUriName = nameof(UseCustomNuGetSourceUri);
+        public bool UseCustomNuGetSourceUri { get; private set; }
 
+        /// <summary>
+        /// Load settings telling where to get nuget packages from
+        /// </summary>
         void LoadNuGetSourceSetting()
         {
             var settings = ApplicationData.Current.LocalSettings.Values;
+
+            // Get the custom URI to use
             if (settings.TryGetValue(_nuGetSourceSettingName, out var value))
             {
-                NuGetSourceUri = value as string ?? "";
+                NuGetSourceUriString = value as string ?? "";
             }
 
-            if (DesktopManager2.TryGetNuGetFeedUri(NuGetSourceUri, out var feedUri))
+            // Get whether to use the custom URI or just nuget.org
+            if (settings.TryGetValue(_useCustomNuGetSourceUriName, out var useCustom))
+            {
+                UseCustomNuGetSourceUri = (bool)useCustom;
+            }
+
+            // Copy the custom URI down into the layer where the loader can see it.
+            // Either push down the custom URI (if enabled) or "nuget.org"
+            if (UseCustomNuGetSourceUri 
+                && DesktopManager2.TryGetNuGetFeedUri(NuGetSourceUriString, out var feedUri))
             {
                 DesktopManager2.NuGetFeedUri = feedUri;
             }
             else
             {
-                DebugLog.Append("Invalid saved NuGet source URI. Using nuget.org until the setting is corrected.");
-                DesktopManager2.NuGetFeedUri = new Uri(DesktopManager2.DefaultNuGetFeedUrl);
+                DesktopManager2.NuGetFeedUri = DesktopManager2.DefaultNuGetFeedUri;
             }
         }
 
-        internal void SaveNuGetSourceSetting(string sourceUri)
+        /// <summary>
+        /// Save the settings to optionally indicate the location of nuget packages.
+        /// Saves both to local properties and to the application container properties
+        /// </summary>
+        internal void SaveNuGetSourceSetting(string sourceUriString, bool useCustom)
         {
-            if (!DesktopManager2.TryGetNuGetFeedUri(sourceUri, out var feedUri))
+            var localSettings = ApplicationData.Current.LocalSettings.Values;
+
+            // Save the custom URI
+            var valid = DesktopManager2.TryGetNuGetFeedUri(sourceUriString, out var feedUri);
+            if (!valid)
             {
-                throw new ArgumentException("Enter an absolute HTTP or HTTPS NuGet v3 service index URI without credentials or a fragment.", nameof(sourceUri));
+                DebugLog.Append("Bad NuGet feed URI being saved");
+                feedUri = DesktopManager2.DefaultNuGetFeedUri;
             }
 
-            var value = sourceUri?.Trim() ?? "";
-            ApplicationData.Current.LocalSettings.Values[_nuGetSourceSettingName] = value;
-            NuGetSourceUri = value;
-            DesktopManager2.NuGetFeedUri = feedUri;
-            RaisePropertyChange(nameof(NuGetSourceUri));
+            // Update the URI copy in the core layer to either the custom value or default
+            if (useCustom)
+            {
+                DesktopManager2.NuGetFeedUri = feedUri;
+            }
+            else
+            {
+                DesktopManager2.NuGetFeedUri = DesktopManager2.DefaultNuGetFeedUri;
+            }
+
+            // Save the custom URI to local and to app data container settings
+            NuGetSourceUriString = sourceUriString?.Trim() ?? "";
+            if (NuGetSourceUriString.Length == 0)
+            {
+                localSettings.Remove(_nuGetSourceSettingName);
+            }
+            else
+            {
+                localSettings[_nuGetSourceSettingName] = NuGetSourceUriString;
+            }
+
+            // Save bool to local and to app data container settings
+            localSettings[_useCustomNuGetSourceUriName] = useCustom;
+            UseCustomNuGetSourceUri = useCustom;
+
+            RaisePropertyChange(nameof(NuGetSourceUriString));
+            RaisePropertyChange(nameof(UseCustomNuGetSourceUri));
         }
+
+
+        /// <summary>
+        /// Handle a nuget loading error, possibly showing an error dialog
+        /// </summary>
+        static public async void ReportNuGetAccessErrorAsync(ApiScopeLoader loader)
+        {
+            // Forward to the UI thread if not already there
+            if (Manager.IsMainThread == false)
+            {
+                Manager.PostToUIThread(() => ReportNuGetAccessErrorAsync(loader));
+                return;
+            }
+
+            // If the error is coming from a background loader then don't show a dialog yet;
+            // wait and see if they try to use it
+            if (loader?.IsSelected != true)
+            {
+                return;
+            }
+
+            // Only show the dialog on the home page or search results page
+            if (!App.CurrentIsHomePage && !App.CurrentIsSearchResultsPage)
+            {
+                return;
+            }
+
+            // Ensure that the "loading" dialog is down before the load error dialog goes up
+            loader.CloseLoadingDialog();
+
+            // Show the error dialog
+            DebugLog.Append("Showing load error dialog");
+            NugetErrorDialog.Show(switchingToSystem: true);
+        }
+
 
         #endregion
     }
+
+
 }
 

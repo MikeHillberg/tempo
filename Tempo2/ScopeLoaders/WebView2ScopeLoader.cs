@@ -4,10 +4,10 @@
     {
         WebView2TypeSetLoader _typeSetLoader;
 
-        override public string Name => "WebView2SDK";
+        override public string Name => WebView2TypeSet.StaticName;
         public override string MenuName => "WebView2";
 
-        protected override string LoadingMessage => "Checking nuget.org for latest WebView2 package ...";
+        protected override string LoadingMessage => "Checking nuget feed for latest WebView2 package ...";
 
         protected override TypeSetLoader GetTypeSetLoader()
         {

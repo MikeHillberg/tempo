@@ -31,9 +31,6 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
-  <PropertyGroup>
-    <WindowsSdkPackageVersion>10.0.19041.38</WindowsSdkPackageVersion>
-  </PropertyGroup>
 
   <!-- Build output root: uses TEMPO_BUILD_ROOT env var if set, otherwise defaults to project-relative bin -->
   <PropertyGroup>
@@ -135,7 +132,6 @@
     <PackageReference Include="System.IO.Packaging" />
     <PackageReference Include="System.Net.Http" />
     <PackageReference Include="System.Private.Uri" />
-    <PackageReference Include="System.Security.Cryptography.Xml" />
     <PackageReference Include="System.Text.Json" />
     <PackageReference Include="System.Text.RegularExpressions" />
   </ItemGroup>
@@ -165,6 +161,7 @@
     <None Remove="InfoTip.xaml" />
     <None Remove="LoadingDialog.xaml" />
     <None Remove="MemberMore.xaml" />
+    <None Remove="NugetErrorDialog.xaml" />
     <None Remove="ReferencingTypes.xaml" />
     <None Remove="RootFrame.xaml" />
     <None Remove="SmokeLayer.xaml" />
@@ -188,6 +185,15 @@
     <None Update="Assemblies\System.Runtime.dll">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <Page Update="NugetErrorDialog.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <None Update="SettingsPage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </None>
+    <Page Update="NugetErrorIcon.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Update="StatusBar.xaml">
       <Generator>MSBuild:Compile</Generator>
     </Page>

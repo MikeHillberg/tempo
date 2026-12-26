@@ -7,13 +7,13 @@ namespace Tempo
     /// <summary>
     /// Loader for the WinAppSDK API Scope
     /// </summary>
-    internal class WinAppScopeLoader : ApiScopeLoader
+    public class WinAppScopeLoader : ApiScopeLoader
     {
         WinAppTypeSetLoader _typeSetLoader;
 
         override public string Name => WinAppTypeSet.StaticName;
 
-        protected override string LoadingMessage => "Checking nuget.org for latest WinAppSDK package ...";
+        protected override string LoadingMessage => "Checking nuget feed for latest WinAppSDK package ...";
 
         protected override TypeSetLoader GetTypeSetLoader()
         {
