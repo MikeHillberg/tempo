@@ -209,8 +209,19 @@ namespace Tempo
             // Don't re-launch when debugging though
             if (Debugger.IsAttached)
             {
+                DebugLog.Append("Not relaunching since debugger attached");
                 return;
             }
+
+            // Also don't re-launch if not a standard Launch kind
+            // I.e., don't re-launch on protocol activation, because it would get lost on the re-launch
+            var activationArgs = AppInstance.GetCurrent().GetActivatedEventArgs();
+            if(activationArgs.Kind != ExtendedActivationKind.Launch)
+            {
+                DebugLog.Append($"Not relaunching since activation kind is {activationArgs.Kind}");
+                return;
+            }
+
 
             var relaunchEnvVar = "TEMPO_RELAUNCHED";
             if (Environment.GetEnvironmentVariable(relaunchEnvVar) == null)
