@@ -25,8 +25,6 @@ namespace Tempo
             this.InitializeComponent();
         }
 
-
-
         public string Message
         {
             get { return (string)GetValue(MessageProperty); }
@@ -35,6 +33,11 @@ namespace Tempo
         public static readonly DependencyProperty MessageProperty =
             DependencyProperty.Register("Message", typeof(string), typeof(LoadingDialog), new PropertyMetadata(null));
 
+        public bool IsCanceled { get; private set; } = false;
 
+        private void ContentDialog_CloseButtonClick(ContentDialog sender, ContentDialogButtonClickEventArgs args)
+        {
+            IsCanceled = true;
+        }
     }
 }

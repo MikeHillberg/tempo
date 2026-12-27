@@ -1,0 +1,92 @@
+<local:MySerializableControl
+    x:Class="Tempo.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Tempo"
+    Background="Transparent"
+    x:DefaultBindMode="OneWay">
+
+    <Grid RowDefinitions="Auto,*" Padding="60" HorizontalAlignment="Center">
+        
+        <!-- Top row is a Back button -->
+        <Button Grid.Row="0" Click="BackButton_Click">
+            <StackPanel Orientation="Horizontal">
+                <SymbolIcon>Back</SymbolIcon>
+                <TextBlock Margin="8,0,0,0" Text="{x:Bind NavigateBackText, Mode=OneWay}"/>
+            </StackPanel>
+        </Button>
+
+        <!-- Second (remaining) row is the settings -->
+        <ScrollViewer Grid.Row="1" 
+                      Background="{ThemeResource SystemControlBackgroundAltHighBrush}">
+            <StackPanel Spacing="20" Margin="50" MaxWidth="700" >
+
+                <!-- Setting: theme -->
+                <StackPanel  >
+                    <TextBlock Text="Theme" Style="{StaticResource SubtitleTextBlockStyle}"/>
+
+                    <StackPanel>
+                        <TextBlock TextWrapping="Wrap">The System theme is whatever you've set in the Settings app. Use Ctrl+Shift+T to toggle themes</TextBlock>
+
+                        <local:UniformStackPanel Orientation="Horizontal" Margin="0,10">
+                            <RadioButton IsChecked="{x:Bind local:App.Instance.IsSystemTheme, Mode=TwoWay}"
+                                 Content="System"
+                                 GroupName="ThemeRadioButtons"/>
+                            <RadioButton IsChecked="{x:Bind local:App.Instance.IsLightTheme, Mode=TwoWay}"
+                                 Content="Light"
+                                 GroupName="ThemeRadioButtons"/>
+                            <RadioButton IsChecked="{x:Bind local:App.Instance.IsDarkTheme, Mode=TwoWay}"
+                                 Content="Dark"
+                                 GroupName="ThemeRadioButtons"/>
+                        </local:UniformStackPanel>
+                        
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Setting: nuget package source -->
+                <StackPanel >
+                    <TextBlock Text="NuGet package source" Style="{StaticResource SubtitleTextBlockStyle}"/>
+
+                    <TextBlock TextWrapping="Wrap"
+                               Text="Use an alternate NuGet v3 feed if nuget.org is unavailable"/>
+                    
+                    <StackPanel Margin="0,10,0,0">
+                        
+                        <!-- Radio button: use standard nuget.org -->
+                        <RadioButton Content="nuget.org"
+                                     GroupName="NuGetSource"
+                                     IsChecked="{x:Bind local:Utils.Not(UseCustomNugetFeed), Mode=OneWay}"/>
+
+                        <!-- Radio button: use custom nuget source URI -->
+                        <StackPanel>
+                            <RadioButton x:Name="_customNuGetSource"
+                                         Content="custom feed URI"
+                                         IsChecked="{x:Bind UseCustomNugetFeed, Mode=TwoWay}"
+                                         GroupName="NuGetSource"/>
+
+                            <UserControl Margin="28,-5,0,0"
+                                         IsEnabled="{x:Bind local:Utils.TrueOnly(_customNuGetSource.IsChecked), Mode=OneWay}">
+                                <StackPanel Margin="0,10,0,0" Spacing="12" MaxWidth="700">
+                                    <TextBox x:Name="_nugetSourceUri"
+                                             PlaceholderText="Example: https://proxy.example/nuget/v3/index.json"
+                                             IsSpellCheckEnabled="False"
+                                             Text="{x:Bind NuGetSourceUri, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                             TextChanged="_nugetSourceUri_TextChanged"/>
+
+                                    <InfoBar IsClosable="False"
+                                             IsOpen="{x:Bind IsErrorState}"
+                                             Severity="{x:Bind InfoBarSeverity}"
+                                             Message="{x:Bind InfoBarMessage}"/>
+                                    
+                                    <TextBlock TextWrapping="Wrap"
+                                               Text="Changes apply to new package requests. Restart Tempo to rerun background preloading with the new setting."/>
+                                </StackPanel>
+                            </UserControl>
+                        </StackPanel>
+                    </StackPanel>
+
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</local:MySerializableControl>

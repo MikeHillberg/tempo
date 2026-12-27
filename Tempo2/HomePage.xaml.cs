@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Microsoft.UI.Xaml;
 using System.Linq;
@@ -74,32 +74,6 @@ namespace Tempo
             };
         }
 
-
-        void SaveNuGetSource_Click(object sender, RoutedEventArgs e)
-        {
-            if (!DesktopManager2.TryGetNuGetFeedUri(_nugetSourceUri.Text, out _))
-            {
-                _nugetSourceStatus.Severity = InfoBarSeverity.Error;
-                _nugetSourceStatus.Message = "Enter an absolute HTTP or HTTPS NuGet v3 service index URI without credentials or a fragment, or leave it empty to use nuget.org.";
-                _nugetSourceStatus.IsOpen = true;
-                return;
-            }
-
-            try
-            {
-                App.Instance.SaveNuGetSourceSetting(_nugetSourceUri.Text);
-                _nugetSourceStatus.Severity = InfoBarSeverity.Success;
-                _nugetSourceStatus.Message = "NuGet package source saved.";
-            }
-            catch (Exception ex)
-            {
-                DebugLog.Append(ex, "Couldn't save the NuGet package source");
-                _nugetSourceStatus.Severity = InfoBarSeverity.Error;
-                _nugetSourceStatus.Message = "Couldn't save the NuGet package source. Please try again.";
-            }
-
-            _nugetSourceStatus.IsOpen = true;
-        }
 
         /// <summary>
         /// Show teaching tips for this page, if appropriate. (Wait to Loaded to invoke)
@@ -378,9 +352,6 @@ namespace Tempo
 
         public Settings Settings { get { return Manager.Settings; } }
 
-
-
-
         public Visibility BackButtonVisibility
         {
             get { return (Visibility)GetValue(BackButtonVisibilityProperty); }
@@ -388,7 +359,6 @@ namespace Tempo
         }
         public static readonly DependencyProperty BackButtonVisibilityProperty =
             DependencyProperty.Register("BackButtonVisibility", typeof(Visibility), typeof(HomePage), new PropertyMetadata(Visibility.Collapsed));
-
 
 
         private void NavigateBack(object sender, RoutedEventArgs e)
@@ -866,6 +836,11 @@ namespace Tempo
         private void SelectWebView2Preview(object sender, RoutedEventArgs e)
         {
             App.Instance.WebView2Channel = WebView2Channel.Preview;
+        }
+
+        private void ShowSettings(object sender, RoutedEventArgs e)
+        {
+            App.GotoSettings();
         }
     }
 

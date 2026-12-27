@@ -28,13 +28,23 @@ namespace Tempo
         // Location where it's OK to write files (package cache)
         static public string PackagesCachePath = null;
 
-        public const string DefaultNuGetFeedUrl = "https://api.nuget.org/v3/index.json";
-        public static Uri NuGetFeedUri { get; set; } = new Uri(DefaultNuGetFeedUrl);
+        static public Uri DefaultNuGetFeedUri = new Uri("https://api.nuget.org/v3/index.json");
+        public static Uri NuGetFeedUri { get; set; } = DefaultNuGetFeedUri;
 
+        /// <summary>
+        /// Convert the input string to a URI, or return the default NuGet feed if input string not specified
+        /// </summary>
         public static bool TryGetNuGetFeedUri(string proxyUri, out Uri feedUri)
         {
-            var value = string.IsNullOrWhiteSpace(proxyUri) ? DefaultNuGetFeedUrl : proxyUri.Trim();
-            return Uri.TryCreate(value, UriKind.Absolute, out feedUri)
+            feedUri = DefaultNuGetFeedUri;
+            var valid = true;
+
+            if (!string.IsNullOrWhiteSpace(proxyUri))
+            {
+                valid = Uri.TryCreate(proxyUri.Trim(), UriKind.Absolute, out feedUri);
+            }
+
+            return valid
                 && (feedUri.Scheme == Uri.UriSchemeHttps || feedUri.Scheme == Uri.UriSchemeHttp)
                 && string.IsNullOrEmpty(feedUri.UserInfo)
                 && string.IsNullOrEmpty(feedUri.Fragment);
@@ -543,7 +553,7 @@ namespace Tempo
                 // Get package metadata, filtering out unlisted versions
                 SourceCacheContext cache = new SourceCacheContext();
                 SourceRepository repository = Repository.Factory.GetCoreV3(NuGetFeedUri.AbsoluteUri);
-                
+
                 PackageMetadataResource metadataResource = await repository.GetResourceAsync<PackageMetadataResource>();
 
                 IEnumerable<IPackageSearchMetadata> packages = await metadataResource.GetMetadataAsync(
@@ -703,46 +713,49 @@ namespace Tempo
 
                 bool isWinmd = false;
 
-                foreach (var filename in typeSetFileNames)
+                if (typeSetFileNames != null)
                 {
-                    if (task != null && task.IsCanceled)
+                    foreach (var filename in typeSetFileNames)
                     {
-                        DebugLog.Append($"Load canceled for {typeSet.Name}");
-                        return;
-                    }
-
-                    if (File.Exists(filename))
-                    {
-                        if (filename.EndsWith(".nupkg"))
+                        if (task != null && task.IsCanceled)
                         {
-                            DesktopManager2.LoadFromNupkg(filename, typeSet, loadContext, out var hasWinmd);
-                            isWinmd |= hasWinmd;
+                            DebugLog.Append($"Load canceled for {typeSet.Name}");
+                            return;
                         }
-                        else
-                        {
-                            // Either a .DLL or a .WinMD
 
-                            resolver.DirectoryName = System.IO.Path.GetDirectoryName(filename);
-                            DebugLog.Append($"Loading '{filename}'");
-                            var assembly = loadContext.LoadAssemblyFromPath(filename);
-                            if (assembly == null)
+                        if (File.Exists(filename))
+                        {
+                            if (filename.EndsWith(".nupkg"))
                             {
-                                DebugLog.Append($"Not a metadata file: {filename}");
+                                DesktopManager2.LoadFromNupkg(filename, typeSet, loadContext, out var hasWinmd);
+                                isWinmd |= hasWinmd;
                             }
                             else
                             {
-                                typeSet.AssemblyLocations.Add(new AssemblyLocation(filename));
-                            }
+                                // Either a .DLL or a .WinMD
 
-                            if (filename.ToLower().EndsWith(".winmd"))
-                            {
-                                isWinmd = true;
+                                resolver.DirectoryName = System.IO.Path.GetDirectoryName(filename);
+                                DebugLog.Append($"Loading '{filename}'");
+                                var assembly = loadContext.LoadAssemblyFromPath(filename);
+                                if (assembly == null)
+                                {
+                                    DebugLog.Append($"Not a metadata file: {filename}");
+                                }
+                                else
+                                {
+                                    typeSet.AssemblyLocations.Add(new AssemblyLocation(filename));
+                                }
+
+                                if (filename.ToLower().EndsWith(".winmd"))
+                                {
+                                    isWinmd = true;
+                                }
                             }
                         }
-                    }
-                    else
-                    {
-                        DebugLog.Append("Couldn't find custom file " + filename);
+                        else
+                        {
+                            DebugLog.Append("Couldn't find custom file " + filename);
+                        }
                     }
                 }
 
@@ -942,23 +955,19 @@ namespace Tempo
             {
                 // Download the nupkg from nuget.org (or use the cached copy)
                 downloadTask = DesktopManager2.DownloadLatestPackageFromNugetToDirectory(
-                    packageName, 
-                    task, 
+                    packageName,
+                    task,
                     prereleaseTag,
                     versionRange);
                 downloadTask.GetAwaiter().GetResult();
             }
-            catch (NuGetAccessException)
-            {
-                throw;
-            }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 DebugLog.Append($"Failed to download {packageName}");
                 DebugLog.Append(ex);
 
-                // bugbug: show an error dialog somehow
-                return null;
+                // Caller shows an error dialog
+                throw;
             }
 
             var packageLocationAndVersion = downloadTask.Result;

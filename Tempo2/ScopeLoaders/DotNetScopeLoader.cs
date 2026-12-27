@@ -9,7 +9,7 @@ namespace Tempo
         {
         }
 
-        public override string Name => "DotNet";
+        public override string Name => DotNetTypeSet.StaticName;
         public override string MenuName => ".Net";
 
         protected override string LoadingMessage => "Loading DotNet types ...";

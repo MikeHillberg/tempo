@@ -335,24 +335,44 @@ namespace Tempo
 
         protected override void OnReactivated(object parameter, object state)
         {
+            // OnReactivated is called when we navigate back to this page.
+            // (On phone it was also called when the app is resumed)
+
+            // We saved some custom navigation state in OnSuspending
             var s = state as SearchResultsNavigationState;
+
+            // See if the navigation state matches the current view
+            // (View pages can get recycled by Frame with different data)
             if (s.CacheCounter != (int)_root.Tag || s.FilterCounter != Filters1.ShowCount)
             {
+                // This is a recycled view, we need to do a new search
                 _root.Tag = s.CacheCounter;
                 _searchString = parameter as string;
                 DoSearch();
             }
             else
             {
-                var t = ListViewPersistenceHelper.SetRelativeScrollPositionAsync(
-                    _listView, s.RelativeScrollPosition,
-                    (key) =>
-                    {
-                        return Task.FromResult<object>(KeyToItemHandler(key)).AsAsyncOperation();
-                    });
-                _navigationStack = s.NavigationStack;
+                var scopeLoader = App.GetCurrentApiScopeLoader();
+                if (scopeLoader?.IsLoaded != true)
+                {
+                    // We get here if we navigate to search, but the load failed, then we
+                    // navigated to settings to fix nuget, then navigated back.
+                    // Caling DoSearch will trigger a load to happen first
+                    DoSearch();
+                }
+                else
+                {
+                    // We've navigated back to the view for the same data
+                    // So just restore the scroll position
+                    var t = ListViewPersistenceHelper.SetRelativeScrollPositionAsync(
+                        _listView, s.RelativeScrollPosition,
+                        (key) =>
+                        {
+                            return Task.FromResult<object>(KeyToItemHandler(key)).AsAsyncOperation();
+                        });
+                    _navigationStack = s.NavigationStack;
+                }
             }
-
         }
 
         static int _cacheCounter = 0;
@@ -376,6 +396,15 @@ namespace Tempo
             // I think there's a problem with x:Bind not handling change notifications to null, so set it to empty list
             MatchingApiScopes = new();
 
+            var scopeLoader = App.GetCurrentApiScopeLoader();
+            if (scopeLoader?.IsLoaded != true)
+            {
+                // Load might have failed before but the problem's been fixed
+                // (e.g. the network connection's been restored)
+                scopeLoader.StartMakeCurrent();
+            }
+
+            // If there's a load in progress, let it complete
             var shouldContinue = await App.EnsureApiScopeLoadedAsync();
             if (!shouldContinue)
             {
@@ -642,10 +671,13 @@ namespace Tempo
         {
             try
             {
-                foreach (var memberVM in Results)
+                if (Results != null)
                 {
-                    if (memberVM.FullName == key)
-                        return memberVM;
+                    foreach (var memberVM in Results)
+                    {
+                        if (memberVM.FullName == key)
+                            return memberVM;
+                    }
                 }
             }
             catch (Exception e)
