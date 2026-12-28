@@ -70,8 +70,7 @@
                                     <TextBox x:Name="_nugetSourceUri"
                                              PlaceholderText="Example: https://proxy.example/nuget/v3/index.json"
                                              IsSpellCheckEnabled="False"
-                                             Text="{x:Bind NuGetSourceUri, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                             TextChanged="_nugetSourceUri_TextChanged"/>
+                                             Text="{x:Bind NuGetSourceUri, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
                                     <InfoBar IsClosable="False"
                                              IsOpen="{x:Bind IsErrorState}"

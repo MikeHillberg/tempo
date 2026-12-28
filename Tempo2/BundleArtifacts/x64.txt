@@ -1,1 +1,1 @@
-MainPackage=C:\Users\mikeh\source\repos\tempo\Tempo2\bin\x64\Release\net8.0-windows10.0.19041\win-x64\Tempo2_2025.1.582.0_x64.msix
+MainPackage=C:\Users\mikeh\source\repos\tempo\Tempo2\bin\x64\Release\net8.0-windows10.0.19041\win-x64\Tempo2_2025.1.584.0_x64.msix

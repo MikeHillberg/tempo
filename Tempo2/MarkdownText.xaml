@@ -1,0 +1,9 @@
+<UserControl
+    x:Class="Tempo.MarkdownText"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Border Padding="{x:Bind Padding, Mode=OneWay}">
+        <StackPanel x:Name="_content" />
+    </Border>
+</UserControl>

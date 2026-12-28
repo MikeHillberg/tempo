@@ -15,7 +15,7 @@ public sealed partial class NugetErrorDialog : ContentDialog
     {
         _openDialog = new NugetErrorDialog
         {
-            SwitchingToSystem = switchingToSystem,
+            //SwitchingToSystem = switchingToSystem,
             XamlRoot = App.HomePage.XamlRoot
         };
 
@@ -40,5 +40,6 @@ public sealed partial class NugetErrorDialog : ContentDialog
         App.GotoSettings();
     }
 
-    bool SwitchingToSystem;
+ 
+    //bool SwitchingToSystem;
 }

@@ -388,6 +388,10 @@ namespace Tempo
             }
             _searchCancellationTokenSource = new();
 
+            // This Xaml control is re-used for new search results.
+            // Clear out the selected item from the old results while we do the new search
+            Results = null;
+            _detailsView.Visibility = Visibility.Collapsed; // Navigate method will make it visible again
 
             // HomePage gets disabled when loading with /diff command line
             HomePage.Instance.IsEnabled = true;

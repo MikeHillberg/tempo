@@ -77,14 +77,7 @@ public sealed partial class SettingsPage : MySerializableControl
 
         SaveProperties();
 
-        if (UseCustomNugetFeed)
-        {
-            ValidateCustomUri();
-        }
-        else
-        {
-            IsErrorState = false;
-        }
+        ValidateCustomUri();
     }
 
     public string NuGetSourceUri
@@ -95,10 +88,10 @@ public sealed partial class SettingsPage : MySerializableControl
     public static readonly DependencyProperty NuGetSourceUriProperty =
         DependencyProperty.Register(nameof(NuGetSourceUri), typeof(string), typeof(SettingsPage),
             new PropertyMetadata(string.Empty, (d, e) => ((SettingsPage)d).NuGetSourceUriChanged()));
-   
+
     void NuGetSourceUriChanged()
     {
-        if(!IsLoaded)
+        if (!IsLoaded)
         {
             return;
         }
@@ -142,7 +135,11 @@ public sealed partial class SettingsPage : MySerializableControl
     {
         var customUri = NuGetSourceUri;
 
-        if (string.IsNullOrEmpty(customUri) || !DesktopManager2.TryGetNuGetFeedUri(customUri, out _))
+        if (!UseCustomNugetFeed)
+        {
+            IsErrorState = false;
+        }
+        else if (string.IsNullOrEmpty(customUri) || !DesktopManager2.TryGetNuGetFeedUri(customUri, out _))
         {
             InfoBarSeverity = InfoBarSeverity.Error;
             InfoBarMessage = "Enter an absolute NuGet v3 service index URI without credentials or a fragment";
@@ -175,16 +172,5 @@ public sealed partial class SettingsPage : MySerializableControl
     {
         ApiScopeLoader.StartEnsurePreloadAllScopes(force: true);
         App.GoBack();
-    }
-
-    /// <summary>
-    /// Handle change to text in the custom nuget URI text box
-    /// </summary>
-    private void _nugetSourceUri_TextChanged(object sender, TextChangedEventArgs e)
-    {
-        //// Validate the value and show an error message if necessary
-        //ValidateCustomUri();
-
-        //SaveProperties();
     }
 }

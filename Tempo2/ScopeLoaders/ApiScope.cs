@@ -495,6 +495,7 @@ namespace Tempo
                 {
                     DebugLog.Append(ex, $"Unable to load {Name}");
                     loadException = ex;
+                    HadLoadError = true;
                 }
 
                 // Run a completion on the UI thread

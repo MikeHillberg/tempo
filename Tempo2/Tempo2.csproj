@@ -121,11 +121,11 @@
     <ProjectReference Include="..\TempoPSProvider2\TempoPSProvider2.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="CommunityToolkit.WinUI.Controls.LayoutTransformControl" />
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <PackageReference Include="Microsoft.Graphics.Win2D" />
     <PackageReference Include="Microsoft.Windows.Compatibility" />
     <!-- This is deprecated, but the replacement doesn't have MarkdownTextBlock -->
-    <PackageReference Include="CommunityToolkit.WinUI.UI.Controls" />
     <PackageReference Include="NuGet.Protocol" />
     <PackageReference Include="System.Data.SqlClient" />
     <PackageReference Include="System.Formats.Asn1" />

@@ -81,7 +81,7 @@ namespace Tempo
                     t = this.GetGenericTypeDefinition();
                 }
 
-                return Manager.CurrentTypeSet.Types.Contains(t);
+                return Manager.CurrentTypeSet?.Types?.Contains(t) == true;
             }
         }
 
