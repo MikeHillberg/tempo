@@ -201,7 +201,7 @@ namespace Tempo
             // Clear any existing load errors before trying again
             foreach (var loader in scopeLoaders)
             {
-                loader.HadLoadError = false;
+                loader.ClearLoadError();
             }
 
             // Pass 1 of preload on all the scope loaders
@@ -235,7 +235,7 @@ namespace Tempo
 
                     Manager.PostToUIThread(() =>
                     {
-                        loader.HadLoadError = true;
+                        loader.SetLoadError(ex);
 
                         // Don't show loader error; it will show for the search page, or for the home page for the current selection
                         //if (ex is NuGetAccessException)
@@ -473,6 +473,7 @@ namespace Tempo
             // This will be set true if the user cancels the Loading dialog
             _isLoadingDialogCanceled = false;
             Exception loadException = null;
+            TypeSet typeSet = null;
 
             // Fork the load action
             _ = Task.Run(() =>
@@ -480,9 +481,9 @@ namespace Tempo
                 try
                 {
                     // Clear, then set on exception
-                    HadLoadError = false;
+                    ClearLoadError();
 
-                    var typeSet = DoOffThreadLoad();
+                    typeSet = DoOffThreadLoad();
                     Debug.Assert(GetTypeSet() == null);
 
                     // TypeSet is stored by the subclass
@@ -495,7 +496,8 @@ namespace Tempo
                 {
                     DebugLog.Append(ex, $"Unable to load {Name}");
                     loadException = ex;
-                    HadLoadError = true;
+
+                    SetLoadError(ex);
                 }
 
                 // Run a completion on the UI thread
@@ -548,7 +550,14 @@ namespace Tempo
                     }
 
                     // Try to show an error dialog
-                    App.ReportNuGetAccessErrorAsync(this);
+                    if (loadException is NuGetAccessException)
+                    {
+                        App.ReportNuGetAccessError(this, apisName: Name);
+                    }
+                    else
+                    {
+                        App.ReportNupkgLoadError(this, apisName: Name);
+                    }
                 }
                 else
                 {
@@ -574,6 +583,11 @@ namespace Tempo
 
                 // MainWindow puts info about the loaded api scope in its title bar
                 RaiseApiScopeInfoChanged();
+
+                if (typeSet.NonAssemblies != null && typeSet.NonAssemblies.Length != 0)
+                {
+                    App.ReportNonAssembliesError(this, typeSet.NonAssemblies);
+                }
 
                 // This must be called after CurrentTypeSet is set
                 OnCompleted();
@@ -602,18 +616,35 @@ namespace Tempo
             }
         }
 
-        private bool _hadLoadError = false;
-        public bool HadLoadError
+        public bool HadNuGetError { get; private set; }
+
+        public bool HadNupkgError { get; private set; }
+
+        public bool HadLoadError => HadNupkgError || HadNuGetError;
+        public void ClearLoadError()
         {
-            get { return _hadLoadError; }
-            set
+            var previousValue = HadLoadError;
+
+            if (previousValue)
             {
-                if (_hadLoadError != value)
-                {
-                    _hadLoadError = value;
-                    RaisePropertyChanged();
-                }
+                HadNupkgError = HadNuGetError = false;
+                RaisePropertyChanged(nameof(HadLoadError));
             }
+        }
+
+        public void SetLoadError(Exception ex)
+        {
+            if (NuGetAccessException.IsAccessFailure(ex))
+            {
+                HadNuGetError = true;
+            }
+            else
+            {
+                HadNupkgError = true;
+            }
+
+            RaisePropertyChanged(nameof(HadLoadError));
+
         }
 
         /// <summary>

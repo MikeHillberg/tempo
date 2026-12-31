@@ -16,7 +16,8 @@
         </StackPanel.Resources>
 
         <TextBlock>
-            Tempo couldn't access the NuGet feed to download API packages
+            Couldn't access the NuGet feed to download API packages for
+            <Run Text="{x:Bind ScopeName}" />
         </TextBlock>
         <TextBlock>
             Access may be blocked by your network or firewall, or your internet connection may be unavailable.

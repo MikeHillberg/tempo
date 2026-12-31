@@ -205,7 +205,7 @@ namespace Tempo
                 try
                 {
                     // Load all the freshly downloaded packages into the TypeSet
-                    DesktopManager2.LoadTypeSetMiddleweightReflection(typeSet, _allPaths, AssemblyPathFromNameCallback, task);
+                    DesktopManager2.LoadTypeSetMiddleweightReflection(typeSet, _allPaths, out var exception, AssemblyPathFromNameCallback, task);
 
                     if (typeSet.Types != null)
                     {
@@ -214,7 +214,14 @@ namespace Tempo
                     else
                     {
                         // Must be a corrupt download
-                        throw new Exception("Couldn't open nupkg");
+
+                        if(exception == null)
+                        {
+                            exception = new Exception("Couldn't open nupkg");
+                        }
+
+                        DebugLog.Append(exception, "Couldn't open nupkg");
+                        throw exception;
                     }
                 }
                 catch (Exception)

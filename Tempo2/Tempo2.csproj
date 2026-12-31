@@ -1,6 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net8.0-windows10.0.19041</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041</TargetFramework>
     <Platform Condition=" '$(Platform)' == '' ">x86</Platform>
 
 	<!-- Be a Console (CUI) app rather than a GUI app so that we have the option of writing to the caller's console  -->
@@ -130,10 +130,6 @@
     <PackageReference Include="System.Data.SqlClient" />
     <PackageReference Include="System.Formats.Asn1" />
     <PackageReference Include="System.IO.Packaging" />
-    <PackageReference Include="System.Net.Http" />
-    <PackageReference Include="System.Private.Uri" />
-    <PackageReference Include="System.Text.Json" />
-    <PackageReference Include="System.Text.RegularExpressions" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="TypeNameView_old.xaml.cs" />

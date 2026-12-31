@@ -50,6 +50,15 @@ namespace Tempo
 
         public bool IsCurrent => this == Manager.CurrentTypeSet;
 
+        /// <summary>
+        /// Files that were loaded into this TypeSet but weren't metadata assemblies
+        /// </summary>
+        public string[] NonAssemblies { get; private set; } = null;
+
+        public void SetNonAssemblies(string[] nonAssemblies)
+        {
+            NonAssemblies = nonAssemblies;
+        }
 
         IEnumerable<string> _contracts = null;
         public IEnumerable<string> Contracts

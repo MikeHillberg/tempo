@@ -13,8 +13,17 @@ public sealed partial class NugetErrorIcon : UserControl
         InitializeComponent();
     }
 
+    public ApiScopeLoader ApiScopeLoader { get; set; }
+
     private void HyperlinkButton_Click(object sender, RoutedEventArgs e)
     {
-        NugetErrorDialog.Show(false);
+        if(ApiScopeLoader?.HadNuGetError == true)
+        {
+            NugetErrorDialog.Show(ApiScopeLoader?.Name);
+        }
+        else
+        {
+            LoadErrorDialog.Show(ApiScopeLoader?.Name);
+        }
     }
 }

@@ -11,17 +11,20 @@ public sealed partial class NugetErrorDialog : ContentDialog
 
     static NugetErrorDialog _openDialog = null;
 
-    public static void Show(bool switchingToSystem)
+    public static void Show(string scopeName)
     {
         _openDialog = new NugetErrorDialog
         {
-            //SwitchingToSystem = switchingToSystem,
-            XamlRoot = App.HomePage.XamlRoot
+            XamlRoot = App.HomePage.XamlRoot,
+            ScopeName = scopeName
         };
 
         DebugLog.Append("Showing nuget error dialog");
         _ = _openDialog.ShowAsync();
     }
+
+    internal string ScopeName;
+
 
     public static void Close()
     {

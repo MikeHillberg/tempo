@@ -114,7 +114,8 @@ namespace Tempo
             var typeSet = new MRTypeSet(MRTypeSet.CustomMRName, !App.Instance.UsingCppProjections);
             DesktopManager2.LoadTypeSetMiddleweightReflection(
                 typeSet,
-                DesktopManager2.CustomApiScopeFileNames.Value);
+                DesktopManager2.CustomApiScopeFileNames.Value, 
+                out var exception);
 
             // Use the filenames as the TypeSet version (nuget packages tend to have a version number in their name)
             var names = new List<string>();

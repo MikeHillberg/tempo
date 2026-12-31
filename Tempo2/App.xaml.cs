@@ -2907,16 +2907,41 @@ namespace Tempo
             RaisePropertyChange(nameof(UseCustomNuGetSourceUri));
         }
 
+        static public async void ReportNuGetAccessError(
+            ApiScopeLoader loader,
+            string apisName)
+        {
+            ReportLoadError(loader, apisName, nugetError: true, null);
+        }
+
+        static public async void ReportNupkgLoadError(
+            ApiScopeLoader loader,
+            string apisName)
+        {
+            ReportLoadError(loader, apisName, nugetError: false, null);
+        }
+
+        static public async void ReportNonAssembliesError(
+            ApiScopeLoader loader,
+            string[] nonAssemblies)
+        {
+            ReportLoadError(loader, null, nugetError: false, nonAssemblies);
+        }
+
 
         /// <summary>
         /// Handle a nuget loading error, possibly showing an error dialog
         /// </summary>
-        static public async void ReportNuGetAccessErrorAsync(ApiScopeLoader loader)
+        static private async void ReportLoadError(
+            ApiScopeLoader loader, 
+            string apisName, 
+            bool nugetError,
+            string[] nonAssemblies)
         {
             // Forward to the UI thread if not already there
             if (Manager.IsMainThread == false)
             {
-                Manager.PostToUIThread(() => ReportNuGetAccessErrorAsync(loader));
+                Manager.PostToUIThread(() => ReportLoadError(loader, apisName, nugetError, nonAssemblies));
                 return;
             }
 
@@ -2937,8 +2962,21 @@ namespace Tempo
             loader.CloseLoadingDialog();
 
             // Show the error dialog
-            DebugLog.Append("Showing load error dialog");
-            NugetErrorDialog.Show(switchingToSystem: true);
+            if (nugetError)
+            {
+                DebugLog.Append("Showing nuget load error dialog");
+                NugetErrorDialog.Show(apisName);
+            }
+            else if(nonAssemblies != null)
+            {
+                DebugLog.Append("Showing non-assembly error dialog");
+                NonAssemblyErrorDialog.Show(nonAssemblies);
+            }
+            else
+            {
+                DebugLog.Append("Showing load error dialog");
+                LoadErrorDialog.Show(apisName);
+            }
         }
 
 

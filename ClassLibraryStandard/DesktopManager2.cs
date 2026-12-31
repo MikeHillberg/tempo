@@ -12,6 +12,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Net;
 using System.Text;
 using System.Threading;
@@ -416,117 +417,124 @@ namespace Tempo
             DebugLog.Append($"Loading nupkg: '{packageFilename}'");
             hasWinmd = false;
 
-            // Open the nupkg zip file
-            ZipArchive packageZip;
-            packageZip = ZipFile.OpenRead(packageFilename);
-
-            // Find the winmds in the nupkg file
-            var entryNames = new Dictionary<string, string>();
-            using (packageZip)
+            try
             {
-                bool isUap = false;
-                foreach (var entry in packageZip.Entries)
+                // Open the nupkg zip file
+                ZipArchive packageZip;
+                packageZip = ZipFile.OpenRead(packageFilename);
+
+                // Find the winmds in the nupkg file
+                var entryNames = new Dictionary<string, string>();
+                using (packageZip)
                 {
-                    var entryName = entry.Name.ToLower();
-
-                    // Bugbug: what exactly are the rules for the organization inside a .nupkg?
-                    // Only looking in the lib directory (pattern I mostly see)
-                    // plus the root directory (Win32Metadata is located here)
-                    // I've seen the ZipFile API sometimes use slashes and sometimes whacks, 
-                    // so checking for both
-                    var fullName = entry.FullName.ToLower().Replace('\\', '/');
-                    if (!fullName.StartsWith("lib/")      // Not in lib folder
-                        && !fullName.StartsWith("metadata/") // Not in metadata folder (WinAppSDK 1.8 goes here)
-                        && fullName.Contains("/"))        // Not at the root
+                    bool isUap = false;
+                    foreach (var entry in packageZip.Entries)
                     {
-                        continue;
-                    }
+                        var entryName = entry.Name.ToLower();
 
-                    //  We only care about winmds and dlls
-                    var isWinmd = fullName.EndsWith(".winmd");
-                    hasWinmd |= isWinmd;
-                    var isDll = fullName.EndsWith(".dll");
-                    if (!isWinmd && !isDll)
-                    {
-                        continue;
-                    }
-
-                    // Is this the first winmd in the package?
-                    if (isWinmd && !isUap)
-                    {
-                        // We'll consider the whole package a Uap now and only look at winmds
-                        // Throw away any dll names we've collecte
-                        isUap = true;
-                        entryNames.Clear();
-                    }
-
-                    // If we only care about winmds, then we don't care about dlls
-                    if (isUap && isDll)
-                    {
-                        continue;
-                    }
-
-                    // See if this is a dup name
-                    if (entryNames.TryGetValue(entryName, out var existing))
-                    {
-                        // Pick the dup with the larger full name.
-                        // For example, net5.0-windows10.0.18362.0 is preferred over net5.0-windows10.0.17763.0
-                        // bugbug: Should be more thorough about components, e.g. netframework vs netstandard vs net5.
-                        if (entry.FullName.CompareTo(existing) > 0)
+                        // Bugbug: what exactly are the rules for the organization inside a .nupkg?
+                        // Only looking in the lib directory (pattern I mostly see)
+                        // plus the root directory (Win32Metadata is located here)
+                        // I've seen the ZipFile API sometimes use slashes and sometimes whacks, 
+                        // so checking for both
+                        var fullName = entry.FullName.ToLower().Replace('\\', '/');
+                        if (!fullName.StartsWith("lib/")      // Not in lib folder
+                            && !fullName.StartsWith("metadata/") // Not in metadata folder (WinAppSDK 1.8 goes here)
+                            && fullName.Contains("/"))        // Not at the root
                         {
-                            entryNames[entryName] = entry.FullName;
+                            continue;
                         }
-                    }
-                    else
-                    {
-                        // First time we've seen this winmd
-                        entryNames[entryName] = entry.FullName;
-                    }
-                }
 
-                // Load all the DLLs or WinMDs we found
-                foreach (var entryName in entryNames.Values)
-                {
-                    DebugLog.Append($"Loading from nupkg: '{entryName}'");
-                    var entry = packageZip.GetEntry(entryName);
-                    using (var entryStream = entry.Open())
-                    {
-                        var length = (int)entry.Length;
-                        var buffer = new byte[length];
-
-                        // In .Net5 the entryStream.Read doesn't return all the bytes requested,
-                        // so need to loop until complete
-
-                        var totalBytesRead = 0;
-                        var bytesRead = -1;
-                        while (bytesRead != 0)
+                        //  We only care about winmds and dlls
+                        var isWinmd = fullName.EndsWith(".winmd");
+                        hasWinmd |= isWinmd;
+                        var isDll = fullName.EndsWith(".dll");
+                        if (!isWinmd && !isDll)
                         {
-                            bytesRead = entryStream.Read(buffer, totalBytesRead, length - totalBytesRead);
-                            totalBytesRead += bytesRead;
-                            if (totalBytesRead == length)
+                            continue;
+                        }
+
+                        // Is this the first winmd in the package?
+                        if (isWinmd && !isUap)
+                        {
+                            // We'll consider the whole package a Uap now and only look at winmds
+                            // Throw away any dll names we've collecte
+                            isUap = true;
+                            entryNames.Clear();
+                        }
+
+                        // If we only care about winmds, then we don't care about dlls
+                        if (isUap && isDll)
+                        {
+                            continue;
+                        }
+
+                        // See if this is a dup name
+                        if (entryNames.TryGetValue(entryName, out var existing))
+                        {
+                            // Pick the dup with the larger full name.
+                            // For example, net5.0-windows10.0.18362.0 is preferred over net5.0-windows10.0.17763.0
+                            // bugbug: Should be more thorough about components, e.g. netframework vs netstandard vs net5.
+                            if (entry.FullName.CompareTo(existing) > 0)
                             {
-                                break;
+                                entryNames[entryName] = entry.FullName;
                             }
-                        }
-
-                        // Add the assembly to the LoadContext
-                        var assembly = loadContext.LoadAssemblyFromBytes(
-                            buffer,
-                            $"{packageFilename}!{entryName}");
-
-                        if (assembly != null)
-                        {
-                            typeSet.AssemblyLocations.Add(new AssemblyLocation(entryName, packageFilename));
                         }
                         else
                         {
-                            DebugLog.Append($"Not an assembly: {packageFilename}!{entryName}");
+                            // First time we've seen this winmd
+                            entryNames[entryName] = entry.FullName;
+                        }
+                    }
+
+                    // Load all the DLLs or WinMDs we found
+                    foreach (var entryName in entryNames.Values)
+                    {
+                        DebugLog.Append($"Loading from nupkg: '{entryName}'");
+                        var entry = packageZip.GetEntry(entryName);
+                        using (var entryStream = entry.Open())
+                        {
+                            var length = (int)entry.Length;
+                            var buffer = new byte[length];
+
+                            // In .Net5 the entryStream.Read doesn't return all the bytes requested,
+                            // so need to loop until complete
+
+                            var totalBytesRead = 0;
+                            var bytesRead = -1;
+                            while (bytesRead != 0)
+                            {
+                                bytesRead = entryStream.Read(buffer, totalBytesRead, length - totalBytesRead);
+                                totalBytesRead += bytesRead;
+                                if (totalBytesRead == length)
+                                {
+                                    break;
+                                }
+                            }
+
+                            // Add the assembly to the LoadContext
+                            var assembly = loadContext.LoadAssemblyFromBytes(
+                                buffer,
+                                $"{packageFilename}!{entryName}");
+
+                            if (assembly != null)
+                            {
+                                typeSet.AssemblyLocations.Add(new AssemblyLocation(entryName, packageFilename));
+                            }
+                            else
+                            {
+                                DebugLog.Append($"Not an assembly: {packageFilename}!{entryName}");
+                            }
                         }
                     }
                 }
             }
+            catch (Exception e)
+            {
+                DebugLog.Append(e, $"Couldn't load nupkg: '{packageFilename}'");
+                throw new NupkgException(e);
+            }
         }
-
 
         public class PackageLocationAndVersion
         {
@@ -687,9 +695,12 @@ namespace Tempo
         public static void LoadTypeSetMiddleweightReflection(
             MRTypeSet typeSet,
             string[] typeSetFileNames,
+            out Exception exception,
             AssemblyPathFromNameCallback assemblyPathFromName = null,
             Task task = null)
         {
+            exception = null;
+
             try
             {
                 var loadContext = new MrLoadContext(typeSet.UsesWinRTProjections);
@@ -712,6 +723,7 @@ namespace Tempo
                 //Thread.Sleep(5000);
 
                 bool isWinmd = false;
+                var nonAssemblies = new List<string>();
 
                 if (typeSetFileNames != null)
                 {
@@ -740,6 +752,7 @@ namespace Tempo
                                 if (assembly == null)
                                 {
                                     DebugLog.Append($"Not a metadata file: {filename}");
+                                    nonAssemblies.Add(filename);
                                 }
                                 else
                                 {
@@ -761,6 +774,13 @@ namespace Tempo
 
                 loadContext.FinishLoading();
 
+
+                if (nonAssemblies.Count != 0)
+                {
+                    // Don't fail for files that aren't assemblies, 
+                    // e.g. a Win32 DLL, but report it
+                    typeSet.SetNonAssemblies(nonAssemblies.ToArray());
+                }
 
                 if (loadContext.LoadedAssemblies == null || loadContext.LoadedAssemblies.Count == 0)
                 {
@@ -802,6 +822,9 @@ namespace Tempo
             }
             catch (Exception e)
             {
+                // Return the exception info
+                exception = e;
+
                 typeSet.Types = null;
                 UnhandledExceptionManager.ProcessException(e);
             }
@@ -905,7 +928,7 @@ namespace Tempo
             try
             {
                 // Load all the freshly downloaded packages into the TypeSet
-                LoadTypeSetMiddleweightReflection(typeSet, allPackageFilenames);
+                LoadTypeSetMiddleweightReflection(typeSet, allPackageFilenames, out var exception);
 
                 if (typeSet.Types != null)
                 {
@@ -914,7 +937,11 @@ namespace Tempo
                 else
                 {
                     // Must be a corrupt download
-                    throw new Exception("Couldn't open nupkg");
+                    if(exception == null)
+                    {
+                        exception = new Exception("Couldn't open nupkg");
+                    }
+                    throw exception;
                 }
             }
             catch (Exception)

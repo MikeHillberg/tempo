@@ -181,6 +181,7 @@
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock>Windows App SD<Underline>K</Underline></TextBlock>
                                         <local:NugetErrorIcon 
+                                            ApiScopeLoader="{x:Bind local:App.WinAppScopeLoader}"
                                             Visibility="{x:Bind local:Utils.VisibleIf(local:App.WinAppScopeLoader.HadLoadError), Mode=OneWay}" />
                                     </StackPanel>
 
@@ -216,6 +217,7 @@
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock x:Name="_win32ScopeLabel">Win<Underline>3</Underline>2</TextBlock>
                                     <local:NugetErrorIcon 
+                                            ApiScopeLoader="{x:Bind local:App.Win32ScopeLoader}"
                                             Visibility="{x:Bind local:Utils.VisibleIf(local:App.Win32ScopeLoader.HadLoadError), Mode=OneWay}" />
                                 </StackPanel>
 
@@ -239,7 +241,8 @@
 
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock x:Name="_webView2ScopeLabel">WebView<Underline>2</Underline></TextBlock>
-                                        <local:NugetErrorIcon 
+                                        <local:NugetErrorIcon
+                                            ApiScopeLoader="{x:Bind local:App.WebView2ScopeLoader}"
                                             Visibility="{x:Bind local:Utils.VisibleIf(local:App.WebView2ScopeLoader.HadLoadError), Mode=OneWay}" />
                                     </StackPanel>
 

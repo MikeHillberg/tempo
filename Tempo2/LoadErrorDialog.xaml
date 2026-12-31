@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog
+    x:Class="Tempo.LoadErrorDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Tempo"
+    CloseButtonText="Close"
+    Title="Load Error"
+    >
+
+    <StackPanel Spacing="10">
+        <StackPanel.Resources>
+            <Style TargetType="TextBlock">
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+        </StackPanel.Resources>
+
+        <TextBlock>
+            Unable to load <Run Text="{x:Bind ScopeName}"/>
+        </TextBlock>
+
+    </StackPanel>
+</ContentDialog>

@@ -49,7 +49,8 @@ namespace Tempo.Tests
             var typeSet = new MRTypeSet(typeSetName, usesWinRTProjections: false);
             DesktopManager2.LoadTypeSetMiddleweightReflection(
                 typeSet,
-                new[] { SampleNupkgPath });
+                new[] { SampleNupkgPath },
+                out var exception);
 
             Assert.IsNotNull(typeSet.Types, "Failed to load types from nupkg");
             Assert.IsTrue(typeSet.Types.Count > 0, "No types loaded from nupkg");
