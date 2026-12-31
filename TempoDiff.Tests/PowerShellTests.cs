@@ -54,16 +54,15 @@ public class PowerShellTests
         var d1Path = Path.Combine(assetsPath, "d1.dll");
         Assert.IsTrue(File.Exists(d1Path), $"Test asset not found: {d1Path}");
 
-        var tempoAppDir = FindTempoAppDir();
-        Assert.IsNotNull(tempoAppDir, "Could not find Tempo app directory with MapTempoDrive.ps1");
+        var mapDriveScript = FindMapDriveScript();
+        Assert.IsNotNull(mapDriveScript, "Could not find Tempo app directory with MapTempoDrive.ps1");
 
-        var mapScript = Path.Combine(tempoAppDir, "MapTempoDrive.ps1");
-        var fullCommand = $". '{mapScript}'; {command}";
+        var fullCommand = $". '{mapDriveScript}'; {command}";
 
         var startInfo = new ProcessStartInfo("pwsh.exe")
         {
             Arguments = $"-ExecutionPolicy Bypass -NoProfile -NonInteractive -Command \"{fullCommand.Replace("\"", "\\\"")}\"",
-            WorkingDirectory = tempoAppDir,
+            WorkingDirectory = Path.GetDirectoryName(mapDriveScript),
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -92,22 +91,13 @@ public class PowerShellTests
         Assert.IsFalse(string.IsNullOrEmpty(output), $"No output from PowerShell. stderr: {stderr}");
         return output;
     }
-
-    static string? FindTempoAppDir()
+     
+    static string? FindMapDriveScript()
     {
-        var buildRoot = Environment.GetEnvironmentVariable("TEMPO_BUILD_ROOT") ?? @"C:\build";
-        var candidates = new[]
-        {
-            Path.Combine(buildRoot, "Tempo2", "x64", "Debug", "net8.0-windows10.0.19041", "win-x64", "AppX"),
-            Path.Combine(buildRoot, "Tempo2", "x64", "Debug", "net8.0-windows10.0.19041", "win-x64"),
-            Path.Combine(buildRoot, "Tempo2", "x64", "Debug"),
-        };
+        var currentDirectory = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+        var path = Path.Combine(currentDirectory!, "MapTempoDrive.ps1");
+        return File.Exists(path) ? path : null;
 
-        foreach (var dir in candidates)
-        {
-            if (File.Exists(Path.Combine(dir, "MapTempoDrive.ps1")))
-                return dir;
-        }
-        return null;
+
     }
 }

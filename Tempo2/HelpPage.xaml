@@ -5,18 +5,31 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Tempo"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:controls="using:CommunityToolkit.WinUI.UI.Controls"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d"
     Background="Transparent"
     RequestedTheme="{x:Bind local:App.Instance.ElementTheme, Mode=OneWay}">
 
-    <ScrollViewer Margin="50" MaxWidth="800" 
-                  Background="{ThemeResource SystemControlBackgroundAltHighBrush}"
-                  HorizontalAlignment="Center">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-        <!-- Use the community toolkit's markdown reader -->
-        <!-- Help text is in help.md -->
-        <controls:MarkdownTextBlock x:Name="_markdown" Background="Transparent" Padding="50"/>
-    </ScrollViewer>
-    
+        <TextBlock Grid.Row="0"
+                   Margin="50,24,50,12"
+                   MaxWidth="800"
+                   HorizontalAlignment="Center"
+                   FontSize="24"
+                   FontWeight="SemiBold"
+                   Text="How to use Tempo" />
+
+        <ScrollViewer Grid.Row="1"
+                      MaxWidth="800"
+                      Background="{ThemeResource SystemControlBackgroundAltHighBrush}"
+                      HorizontalAlignment="Center">
+            <local:MarkdownText x:Name="_markdown" Padding="50"/>
+        </ScrollViewer>
+    </Grid>
+
 </Page>

@@ -1,0 +1,11 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "winapp",
+      "request": "launch",
+      "name": "WinApp: Launch and Attach",
+      "input": "${workspaceFolder}\\Tempo2\\Tempo2.csproj"
+    }
+  ]
+}

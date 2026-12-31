@@ -1,9 +1,5 @@
 
 
-How to use Tempo
-===
-
-
 # How to search for an API
 
 Type all or part of an API name into the search box,

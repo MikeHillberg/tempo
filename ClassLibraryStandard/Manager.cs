@@ -99,6 +99,19 @@ namespace Tempo
         public static Action<Action> PostToUIThread { get; set; }
         public static Thread MainThread { get; set; }
 
+        public static bool? IsMainThread
+        {
+            get
+            {
+                if(MainThread == null)
+                {
+                    return null;
+                }
+
+                return Thread.CurrentThread == MainThread;
+            }
+        }
+
         static private bool TypeHasInterfaces(TypeViewModel t)
         {
             var l = t.Interfaces;// Type2Interfaces.GetInterfaces(t);

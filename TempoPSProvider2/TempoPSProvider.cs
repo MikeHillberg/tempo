@@ -241,7 +241,8 @@ namespace TempoPSProvider
                         typeSet,
                         (from filename in filenames 
                          where !string.IsNullOrEmpty(filename) 
-                         select filename).ToArray());
+                         select filename).ToArray(),
+                        out var exception);
 
                     Manager.CurrentTypeSet = typeSet;
                 }

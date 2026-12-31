@@ -70,7 +70,7 @@ namespace TempoDiff
 
                 // Load baseline typeset
                 var baselineTypeSet = new MRTypeSet("Baseline", usesWinRTProjections: true);
-                DesktopManager2.LoadTypeSetMiddleweightReflection(baselineTypeSet, baselineFiles.ToArray());
+                DesktopManager2.LoadTypeSetMiddleweightReflection(baselineTypeSet, baselineFiles.ToArray(), out var exception);
                 if (baselineTypeSet.Types == null || baselineTypeSet.Types.Count == 0)
                 {
                     Console.Error.WriteLine($"No APIs found in baseline. Files: {string.Join(", ", baselineFiles)}");
@@ -80,7 +80,7 @@ namespace TempoDiff
 
                 // Load new/custom typeset
                 var customTypeSet = new MRTypeSet(MRTypeSet.CustomMRName, usesWinRTProjections: true);
-                DesktopManager2.LoadTypeSetMiddleweightReflection(customTypeSet, newFiles.ToArray());
+                DesktopManager2.LoadTypeSetMiddleweightReflection(customTypeSet, newFiles.ToArray(), out exception);
                 if (customTypeSet.Types == null || customTypeSet.Types.Count == 0)
                 {
                     Console.Error.WriteLine($"No APIs found in new set. Files: {string.Join(", ", newFiles)}");

@@ -1,2 +1,1 @@
-MainPackage=E:\repos\TempoOnline\UwpTempo2\bin\x86\Release\UwpTempo2_1.0.25.0_x86.appx
-SymbolPackage=E:\repos\TempoOnline\UwpTempo2\obj\x86\Release\Symbols\UwpTempo2_1.0.25.0_x86.appxsym
+MainPackage=C:\Users\mikeh\source\repos\tempo\Tempo2\bin\x86\Release\net8.0-windows10.0.19041\win-x86\Tempo2_2025.1.584.0_x86.msix

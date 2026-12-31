@@ -29,6 +29,9 @@ namespace Tempo
 
         public void NavigateToItem(object item)
         {
+            // We hid the old display while finding this result, so make it visible again
+            this.Visibility = Visibility.Visible;
+
             // Keep track of the current item (for the go-to-docs link)
             App.CurrentItem = item as MemberOrTypeViewModelBase;
 

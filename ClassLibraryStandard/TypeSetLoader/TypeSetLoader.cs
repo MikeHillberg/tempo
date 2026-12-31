@@ -113,16 +113,13 @@ namespace Tempo
                     versionRange: null,
                     out dependencyFilenames);
             }
-            catch (NuGetAccessException)
-            {
-                throw;
-            }
             catch(Exception ex)
             {
                 DebugLog.Append($"Couldn't download {_packageName}");
                 DebugLog.Append(ex);
 
-                // bugbug: show an error UI somehow
+                throw;
+
             }
 
             if (packageLocationAndVersion != null)
@@ -208,7 +205,7 @@ namespace Tempo
                 try
                 {
                     // Load all the freshly downloaded packages into the TypeSet
-                    DesktopManager2.LoadTypeSetMiddleweightReflection(typeSet, _allPaths, AssemblyPathFromNameCallback, task);
+                    DesktopManager2.LoadTypeSetMiddleweightReflection(typeSet, _allPaths, out var exception, AssemblyPathFromNameCallback, task);
 
                     if (typeSet.Types != null)
                     {
@@ -217,7 +214,14 @@ namespace Tempo
                     else
                     {
                         // Must be a corrupt download
-                        throw new Exception("Couldn't open nupkg");
+
+                        if(exception == null)
+                        {
+                            exception = new Exception("Couldn't open nupkg");
+                        }
+
+                        DebugLog.Append(exception, "Couldn't open nupkg");
+                        throw exception;
                     }
                 }
                 catch (Exception)
@@ -471,7 +475,7 @@ namespace Tempo
         void RemoveOldCaches()
         {
             // If we found any old directories, delete them
-            if (_oldCachePaths != null)
+            if (_oldCachePaths.Count != 0)
             {
                 // No point bringing down the app if there's a bug
                 try
@@ -519,7 +523,7 @@ namespace Tempo
                     DebugLog.Append(e, $"Failed deleting old cache directories");
                 }
 
-                _oldCachePaths = null;
+                _oldCachePaths.Clear();
             }
 
         }

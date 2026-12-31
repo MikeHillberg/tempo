@@ -31,7 +31,7 @@ namespace Tempo
         protected override TypeSet DoOffThreadLoad()
         {
             var typeSet = new MRTypeSet("Baseline", !App.Instance.UsingCppProjections);
-            DesktopManager2.LoadTypeSetMiddleweightReflection(typeSet, App.Instance.BaselineFilenames);
+            DesktopManager2.LoadTypeSetMiddleweightReflection(typeSet, App.Instance.BaselineFilenames, out var exception);
             return typeSet;
         }
 
